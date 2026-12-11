@@ -1,0 +1,46 @@
+{
+  "name": "english-learning",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=26.15.0 <27"
+  },
+  "scripts": {
+    "db:up": "docker compose up -d --wait postgres",
+    "db:test:up": "docker compose up -d --wait postgres-test",
+    "dev": "pnpm db:up && pnpm build:packages && pnpm -r --parallel run dev",
+    "build": "pnpm build:packages && pnpm --filter @el/web build && pnpm --filter @el/server build",
+    "start": "pnpm --filter @el/server start",
+    "db:generate": "pnpm --filter @el/db generate",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "typecheck": "pnpm -r typecheck && tsc -p tsconfig.json",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "pnpm build:packages && pnpm db:test:up && vitest run --project integration",
+    "test:e2e": "pnpm build && pnpm db:test:up && playwright test --project=chrome",
+    "test": "pnpm test:unit && pnpm test:integration",
+    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm test:integration",
+    "test:e2e:edge": "pnpm build && pnpm db:test:up && playwright test --project=chrome --project=edge",
+    "test:coverage": "vitest run --project unit --coverage",
+    "format:check": "prettier --check .",
+    "build:packages": "pnpm -r --filter \"./packages/**\" run build",
+    "postinstall": "pnpm build:packages"
+  },
+  "devDependencies": {
+    "@el/db": "workspace:*",
+    "@el/contracts": "workspace:*",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.2",
+    "@types/node": "26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.16.0",
+    "eslint-plugin-vue": "10.13.0",
+    "prettier": "3.10.2",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
+  }
+}

@@ -7,3 +7,7 @@ coverage/
 data/dictionaries/
 playwright-report/
 test-results/
+.env.*
+!.env.example
+*.tsbuildinfo
+.output/

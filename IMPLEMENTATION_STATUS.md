@@ -4,8 +4,8 @@ _Last updated: 2026-12-11_
 
 ## Current phase
 
-**Phase 0 — Product discovery and documentation: approved by the owner on 2026-12-11.** All recommended options for
-D1–D10 accepted. Next: Phase 1 (waiting for the development machine: Node 26 LTS, pnpm, Docker, Git).
+**Phase 1 — Foundation, settings API, speech spike: implemented, awaiting the owner's speech-spike results and review.**
+Phase 0 (discovery and documentation) was approved on 2026-12-11.
 
 ## Completed
 
@@ -35,9 +35,35 @@ The owner accepted every recommended option; the [Dn] rules in `BUSINESS_RULES.m
 | D9 | "Accept my answer" button to overrule a wrong automatic verdict (rolls back the FSRS rating) | Yes | No override (errors can only be fixed by editing translations later) | BR-EVAL-10 |
 | D10 | GitHub Actions CI (free minutes, but a cloud service) | Yes, lint + unit + integration on push | Local `pnpm verify` only | IMPLEMENTATION_PLAN Phase 1 |
 
-## Pending (after approval)
+## Phase 1 progress
 
-Phases 1–8 as in `IMPLEMENTATION_PLAN.md`. Next: Phase 1 — Foundation, settings API, speech spike.
+Verified in the development container (Node 26.15.0, pnpm 12.29.0, PostgreSQL 18 in Docker, Chromium):
+
+- [x] pnpm workspace (`apps/web`, `apps/server`, `packages/{core,contracts,db,dictionary-import}`), TS strict, ESLint,
+      Prettier, `.nvmrc`.
+- [x] Docker Compose: `postgres` (127.0.0.1:5432, volume) and `postgres-test` (127.0.0.1:5433, tmpfs).
+- [x] Drizzle: migrator on server start with advisory lock; migrations `0000_extensions` (`pg_trgm`), `0001_app_settings`.
+- [x] Fastify: Zod type provider, problem+json errors (400/404/415/500), Host allow-list + Origin check + JSON-only
+      bodies, `/api/health`, Clock provider, test-only `/api/test/clock` and `/api/test/reset`, `GET/PUT /api/settings`
+      with defaults merge (unknown keys dropped, invalid fields reset to defaults).
+- [x] Nuxt 4 SPA: Tailwind 4, layout and navigation, placeholder pages, theme (System/Light/Dark, localStorage mirror,
+      no flash, saved to the server), typed `useApi`, dev proxy; `nuxi generate` build served by Fastify with SPA fallback.
+- [x] Tests: 8 unit (coverage gate 90/90/85/90, separately for `core`), 41 integration (health incl. DB down → 503,
+      error shapes 400/404/413/415/500, security hook incl. Origin `null`, IPv6 loopback, dev port refused in production,
+      SPA fallback vs `/api` 404, settings incl. merge of an old stored row, test endpoints absent outside test),
+      3 Playwright smoke tests in Chromium (all routes, deep-link reload in the production build, theme persistence and
+      no-flash boot script; the no-flash test was checked to fail when the boot script is removed).
+- [x] `pnpm dev`, `pnpm build && pnpm start`, `pnpm verify` run successfully; README setup for Windows.
+- [x] GitHub Actions CI (D10): format check, lint, typecheck, unit + coverage, integration with a Postgres service.
+- [x] Speech spike page `/dev/speech` (on-device/cloud availability for en-US and ru-RU, recognition with up to 5
+      alternatives, voices list, speak test, "Copy report").
+- [ ] Not yet verified: Playwright in Edge (`pnpm test:e2e:edge`, owner's machine); CI run on GitHub (after push).
+- [ ] Speech spike results from the owner's Chrome and Edge (section below).
+
+## Pending
+
+Phases 2a–8 as in `IMPLEMENTATION_PLAN.md`. Next after Phase 1 sign-off: Phase 2a — Normalization, dictionary schema,
+Kaikki English import, lookup.
 
 ## Known issues / risks
 
@@ -48,7 +74,7 @@ Phases 1–8 as in `IMPLEMENTATION_PLAN.md`. Next: Phase 1 — Foundation, setti
 - ts-fsrs 6.0 (Oct 2026) is a new major version; FSRS-7 is its default, we pin FSRS-6.
 - Reading the same PDF from generators with constant document ids may merge "current PDF" words (documented limitation).
 
-## To verify on the owner's machine (Phase 1 spike)
+## To verify on the owner's machine (Phase 1 spike, results pending)
 
 1. `SpeechRecognition.available({langs:['ru-RU'], processLocally:true})` and en-US in Chrome and Edge.
 2. English and Russian voices returned by `speechSynthesis.getVoices()`.
@@ -69,6 +95,20 @@ Phases 1–8 as in `IMPLEMENTATION_PLAN.md`. Next: Phase 1 — Foundation, setti
 | 2026-12-11 | Owner approved the documentation and D1–D10 (recommended options) | Approval |
 | 2026-12-11 | Node 26 LTS instead of 24 (newest LTS, fresh machine; all dependencies support it) | Minor (runtime version) |
 | 2026-12-11 | Session summary counts frozen at session end (exception to "no stored derived data") | Data integrity |
+| 2026-12-11 | TypeScript 6.0.3 instead of 7.0 (typescript-eslint 8.75 supports TS < 6.1; TS 7 is the native port) | Minor (tooling version) |
+| 2026-12-11 | pnpm `minimumReleaseAge: 1440` (packages must be at least one day old); fastify 5.12.8, vue-router 5.6.1, @playwright/test 1.65.2 pinned one release back for that reason | Supply-chain safety |
+| 2026-12-11 | Integration tests reset tables with `TRUNCATE` between tests instead of a transaction per test (simpler with Fastify's pooled connections; revisit if tests slow down) | Minor (test infrastructure) |
+| 2026-12-11 | Server mode without `NODE_ENV`: `pnpm dev` (TypeScript source) = development, `pnpm start` (compiled) = production; no env vars in package scripts so they work in Windows shells | Minor (tooling) |
+| 2026-12-11 | E2E projects: `chrome` (installed Google Chrome) always, `edge` selected by `pnpm test:e2e:edge`; `PW_CHROMIUM_EXECUTABLE` switches to a pre-installed Chromium (containers) | Minor (tooling) |
+| 2026-12-11 | `GET /api/health` returns 503 with `status: "error"` when the database is unreachable; new error code `PAYLOAD_TOO_LARGE` (413) | Minor (API detail, API_SPEC updated) |
+
+## Phase 1 review (2026-12-11)
+
+Independent sub-agent review: 5 Major, 10 Minor findings, all fixed: packages built on install/dev/test (fresh clone),
+`.gitattributes` with LF (Prettier on Windows), `docker compose up --wait`, serialized theme writes, framework 4xx errors
+kept as 4xx (413 `PAYLOAD_TOO_LARGE` added to API_SPEC), dev port trusted only in development, health 503 when the
+database is down, `UNSUPPORTED_MEDIA_TYPE` added to API_SPEC, core-only coverage gate, Playwright uses installed Chrome,
+real no-flash test, web dev server reads the root `.env` ports, pool error handler, more security tests, CI builds the app.
 
 ## Review record (2026-12-11)
 

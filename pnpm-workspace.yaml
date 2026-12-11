@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+  - packages/*
+# Supply-chain safety: do not install versions published less than a day ago.
+minimumReleaseAge: 1440
+allowBuilds:
+  esbuild: true
+  '@parcel/watcher': true
+  vue-demi: true

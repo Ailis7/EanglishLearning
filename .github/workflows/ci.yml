@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres-test:
+        image: postgres:18
+        env:
+          POSTGRES_USER: el
+          POSTGRES_PASSWORD: el
+          POSTGRES_DB: english_learning_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U el -d english_learning_test"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgres://el:el@127.0.0.1:5433/english_learning_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test:coverage
+      # The Postgres service replaces `docker compose` (pnpm db:test:up) here.
+      - run: pnpm exec vitest run --project integration
+      - run: pnpm build

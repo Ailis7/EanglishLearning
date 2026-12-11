@@ -1,0 +1,39 @@
+import type { DbHandle } from '@el/db'
+import Fastify, { type FastifyInstance } from 'fastify'
+import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from 'fastify-type-provider-zod'
+import type { Clock } from './clock.js'
+import type { AppConfig } from './config.js'
+import { registerErrorHandling } from './plugins/errors.js'
+import { registerSecurity } from './plugins/security.js'
+import { registerStatic } from './plugins/static.js'
+import { healthRoutes } from './routes/health.js'
+import { settingsRoutes } from './routes/settings.js'
+import { testRoutes } from './routes/test.js'
+
+export interface AppDeps {
+  config: AppConfig
+  db: DbHandle
+  clock: Clock
+}
+
+export async function buildApp(deps: AppDeps, opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: opts.logger ?? deps.config.env !== 'test',
+  }).withTypeProvider<ZodTypeProvider>()
+  app.setValidatorCompiler(validatorCompiler)
+  app.setSerializerCompiler(serializerCompiler)
+
+  // The Nuxt dev server port is trusted only in development (it proxies /api there).
+  const ports =
+    deps.config.env === 'production' ? [deps.config.port] : [deps.config.port, deps.config.webDevPort]
+  registerSecurity(app, { ports })
+  // The static plugin installs its own not-found handler (SPA fallback), so only one is registered.
+  registerErrorHandling(app, { notFound: deps.config.staticDir === null })
+
+  await app.register(healthRoutes(deps))
+  await app.register(settingsRoutes(deps))
+  if (deps.config.env === 'test') await app.register(testRoutes(deps))
+  if (deps.config.staticDir !== null) await registerStatic(app, deps.config.staticDir)
+
+  return app
+}

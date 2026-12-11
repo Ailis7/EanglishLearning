@@ -1,0 +1,13 @@
+{
+  "name": "@el/dictionary-import",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dictionary import CLI (implemented in Phase 2a).",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
+}

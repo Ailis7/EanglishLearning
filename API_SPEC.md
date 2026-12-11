@@ -26,6 +26,8 @@ ISO-8601 UTC strings.
   | `SELECTION_TOO_LONG` | 422 | lookup `q` > 80 chars or > 8 words |
   | `DICTIONARY_NOT_IMPORTED` | 503 | lookup before import |
   | `HOST_NOT_ALLOWED` / `ORIGIN_NOT_ALLOWED` | 403 | security hooks (ARCHITECTURE §9) |
+  | `UNSUPPORTED_MEDIA_TYPE` | 415 | mutating request with a body that is not `application/json` |
+  | `PAYLOAD_TOO_LARGE` | 413 | request body over the server limit (1 MB) |
   | `INTERNAL` | 500 | bug |
 - Lists: `?limit=` (1–200, default 50) and `?offset=`; responses `{ items, total }`.
 - Mutating requests must have `Content-Type: application/json`.
@@ -34,7 +36,7 @@ ISO-8601 UTC strings.
 
 | Method | Path | Response |
 |---|---|---|
-| GET | `/api/health` | `{ status: "ok", db: "ok", dictionary: { imported: boolean } }` |
+| GET | `/api/health` | `{ status: "ok", db: "ok", dictionary: { imported: boolean } }`; database unreachable → 503 `{ status: "error", db: "error", … }` |
 | GET | `/api/dictionary/sources` | `[{ code, name, version, license, licenseUrl, attribution, sourceUrl, importedAt }]` |
 
 ## 3. Dictionary
