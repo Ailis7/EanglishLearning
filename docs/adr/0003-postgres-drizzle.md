@@ -5,8 +5,8 @@ Status: Proposed · Date: 2026-12-11
 Need a normalized schema, migrations, trigram search, and transactions with row locks for session updates.
 
 ## Decision
-PostgreSQL 18 (official Docker image) with `pg_trgm` and `unaccent`; Drizzle ORM 0.45.x + drizzle-kit 0.31.x with
-generated, committed SQL migrations; driver `pg` (node-postgres). Normalized `*_norm` columns are computed in the app.
+PostgreSQL 18 (official Docker image) with `pg_trgm`; Drizzle ORM 0.45.x + drizzle-kit 0.31.x with
+generated, committed SQL migrations; driver `pg` (node-postgres); integer identity keys for personal tables. Normalized `*_norm` columns are computed in the app.
 
 ## Alternatives
 - PostgreSQL 19.0: released 2026-11-19, too fresh. Revisit after 19.1+.

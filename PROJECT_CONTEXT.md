@@ -45,6 +45,7 @@ grammar. The user values the **Russian → English spoken** exercise most.
   CC BY-SA 4.0). Dictionary lookups must not call external services.
 - Speech recognition uses the browser Web Speech API. **In Chrome/Edge the audio may be sent to
   Google/Microsoft servers** unless on-device recognition is available. This is a documented limitation.
-- Target browsers: current desktop Chrome (primary) and Edge (best effort).
+- Target browsers: current desktop Chrome and Edge (both tested; Edge's cloud speech service has had outages, so typing
+  fallback matters there).
 - PDFs are not stored; no document library or history in the MVP. Scanned PDFs/OCR are out of scope.
 - No paid services or dependencies without explicit approval.

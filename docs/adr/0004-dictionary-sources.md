@@ -10,7 +10,10 @@ examples, IPA, forms and the same Wiktionary Russian translations.
 ## Decision
 - Primary: **Kaikki English JSONL** (entries, senses, examples, IPA, forms/form_of, Russian translations).
 - Secondary: **FreeDict eng-rus (WikDict) TEI** — merged translations, deduplicated by normalized text.
-- **Kaikki Russian** — only form→lemma mappings for evaluating inflected Russian answers.
+- **Kaikki Russian** — only form→lemma mappings and verb aspect pairs, for evaluating inflected Russian answers (D7).
+- **Spelling variants and misspellings** (Kaikki `alt_of`, tags) are imported as form links; real-word lexicons for
+  English and Russian are derived for the evaluation guard.
+- The importer always rebuilds the whole dictionary in a fixed order (staging tables + rename swap).
 - Data is downloaded by the import CLI and **never committed**; source/version/licence/attribution stored and shown.
 - Personal data links to the dictionary by normalized headword only (no FKs), so re-import is safe.
 

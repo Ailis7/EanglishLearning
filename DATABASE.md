@@ -1,16 +1,20 @@
 # Database design (PostgreSQL 18)
 
-Status: **Proposed**. Implemented with Drizzle ORM schema + generated SQL migrations in `packages/db`.
-Extensions (first, hand-written migration): `pg_trgm`, `unaccent`.
+Status: **Proposed**. Implemented with a Drizzle ORM schema and generated SQL migrations in `packages/db`.
+Extension (first, hand-written migration): `pg_trgm`.
 
 Two logically separate areas:
-- **Dictionary** (`dictionary_*`): imported, read-only, replaceable per source. No foreign keys from personal data.
-- **Personal** (everything else): the user's vocabulary, learning state and history.
+- **Dictionary** (`dictionary_*`): imported, read-only, rebuilt by the importer. No foreign keys from personal data.
+- **Personal** (everything else): vocabulary, learning state, history, settings.
 
-Conventions: `bigint generated always as identity` primary keys (`uuid` for client-visible session ids is not
-needed: a single user); `timestamptz` for all times; `text` + `CHECK` instead of Postgres enums (easier
-migrations); `*_norm` columns hold `normalizeKey()` output computed in application code (BR-NORM-01), so no
-`unaccent` in index expressions is required.
+Conventions:
+- Personal tables: `integer generated always as identity` PKs (single user, far below 2³¹; maps to JS numbers).
+  Dictionary tables: `bigint` identity with Drizzle `mode: 'number'`.
+- All times `timestamptz NOT NULL DEFAULT now()` unless stated nullable.
+- Enumerations as `text NOT NULL CHECK (… IN …)`; booleans `NOT NULL`.
+- `*_norm` / `*_compact` columns hold `normalizeKey()` / `compactKey()` output computed in application code (BR-NORM),
+  so no SQL normalization functions are needed.
+- All columns are `NOT NULL` unless listed as nullable.
 
 ## 1. ER diagram
 
@@ -20,6 +24,7 @@ erDiagram
   dictionary_entry ||--o{ dictionary_sense : has
   dictionary_sense ||--o{ dictionary_translation : has
   dictionary_source ||--o{ dictionary_form : provides
+  dictionary_source ||--o{ dictionary_lexicon : provides
 
   user_word ||--o{ practice_translation : has
   user_word ||--o{ word_occurrence : "met in"
@@ -29,253 +34,261 @@ erDiagram
   study_session ||--o{ study_session_item : contains
   card ||--o{ study_session_item : "selected as"
   study_session_item ||--o{ attempt : "answered by"
-  attempt |o--o| review_log : "scheduled by"
+  attempt |o--o| review_log : "caused"
 ```
 
-## 2. Dictionary tables
+## 2. Dictionary tables (rebuilt as a whole by `dict:import`)
 
 ### dictionary_source
-| Column | Type | Notes |
-|---|---|---|
-| id | smallint PK | |
-| code | text UNIQUE | `kaikki-en`, `freedict-eng-rus`, `kaikki-ru-forms` |
-| name, version, license, license_url, attribution, source_url | text | shown on About page (BR-DICT-06) |
-| imported_at | timestamptz | |
-| entry_count | int | |
+`id smallint identity PK`, `code text UNIQUE` (`kaikki-en`, `freedict-eng-rus`, `kaikki-ru`), `name`, `version`,
+`license`, `license_url`, `attribution`, `source_url` (text), `imported_at`.
 
 ### dictionary_entry
 | Column | Type | Notes |
 |---|---|---|
 | id | bigint PK | |
 | source_id | smallint FK → dictionary_source ON DELETE CASCADE | |
-| headword | text | original, e.g. `give up` |
-| headword_norm | text | `normalizeKey(headword)` |
-| pos | text | normalized part of speech (`verb`, `noun`, `adj`, `adv`, `phrase`, `prep_phrase`, `idiom`, …) |
+| headword | text | original (case kept, e.g. `March`, `give up`) |
+| headword_norm | text | `normalizeKey` |
+| headword_compact | text | `compactKey` |
+| pos | text | `verb`, `noun`, `adj`, `adv`, `phrase`, `prep_phrase`, `idiom`, `name`, … |
 | ipa | text[] | may be empty |
-| word_count | smallint | number of tokens (multi-word ≥ 2) |
-| source_ref | text | stable id in the source (e.g. Kaikki word+pos+etymology index) |
-| sort_order | int | source order (for stable display) |
+| word_count | smallint | |
+| tags | text[] | entry-level tags (e.g. `proper-noun`) |
+| source_ref | text | stable id in the source |
+| sort_order | int | source order |
 
-Indexes: `(headword_norm)` btree; GIN `headword_norm gin_trgm_ops` (suggestions); `UNIQUE (source_id, source_ref)`.
+Indexes: `(headword_norm)`, `(headword_compact)`, GIN `(headword_norm gin_trgm_ops)`, `UNIQUE (source_id, source_ref)`.
 
 ### dictionary_sense
-| Column | Type | Notes |
-|---|---|---|
-| id | bigint PK | |
-| entry_id | bigint FK → dictionary_entry ON DELETE CASCADE | |
-| ordinal | smallint | order within the entry |
-| gloss | text | English definition (may be null for translation-only senses) |
-| tags | text[] | e.g. `transitive`, `figuratively` |
-| examples | jsonb | `[{text, translation?}]`, max 3 kept |
-
-Index: `(entry_id, ordinal)`.
+`id bigint PK`, `entry_id FK → dictionary_entry ON DELETE CASCADE`, `ordinal smallint`, `gloss text NULL`
+(null for translation-only senses), `tags text[]`, `examples jsonb` (`[{text, translation?}]`, ≤ 3).
+Index `(entry_id, ordinal)`.
 
 ### dictionary_translation
-| Column | Type | Notes |
-|---|---|---|
-| id | bigint PK | |
-| sense_id | bigint FK → dictionary_sense ON DELETE CASCADE | translations not tied to a sense go to a synthetic sense with null gloss |
-| lang | char(2) | `ru` |
-| text | text | original incl. stress marks |
-| text_norm | text | normalized |
-| sense_hint | text | the source's short sense label (e.g. "think about seriously") |
-| source_id | smallint FK | origin (Kaikki or FreeDict) |
+`id bigint PK`, `sense_id FK → dictionary_sense ON DELETE CASCADE`, `lang text CHECK (lang = 'ru')`, `text`
+(original, with stress marks), `text_norm`, `sense_hint text NULL`, `source_id FK → dictionary_source ON DELETE CASCADE`.
+Indexes: `(sense_id)`, `(text_norm)` (reverse lookup for `alternative`), `(source_id)`.
 
-Indexes: `(sense_id)`; `(text_norm)` btree (reverse lookup for the `alternative` outcome, BR-EVAL-03).
+FreeDict translations are merged into the Kaikki sense with the same (headword_norm, pos) and best-matching sense hint;
+FreeDict headwords without a Kaikki entry get their own entry/sense with `source_id = freedict`. Because the importer
+always rebuilds all sources in a fixed order (ARCHITECTURE §6), cross-source links cannot go stale.
 
 ### dictionary_form
-Form → lemma mapping for English (from Kaikki `forms` and `form_of`) and Russian (Kaikki Russian forms).
+Form → lemma links: English inflections and spelling variants (Kaikki English `forms`, `form_of`, `alt_of`),
+misspellings (`misspelling` tag → correct form), Russian inflections and verb aspect partners (Kaikki Russian).
 | Column | Type | Notes |
 |---|---|---|
 | id | bigint PK | |
 | source_id | smallint FK ON DELETE CASCADE | |
-| lang | char(2) | `en`, `ru` |
-| form_norm | text | e.g. `considered` |
-| lemma_norm | text | e.g. `consider` |
-| tags | text[] | e.g. `past`, `plural` |
+| lang | text CHECK in (`en`,`ru`) | |
+| form_norm | text | `considered`, `colour`, `рассмотреть` |
+| lemma_norm | text | `consider`, `color`, `рассматривать` |
+| kind | text CHECK in (`inflection`,`spelling_variant`,`misspelling`,`aspect_pair`) | |
+| tags | text[] | e.g. `past`, `plural`, `comparative`, `participle` (used by BR-EVAL-03 allow-list) |
 
-Indexes: `UNIQUE (lang, form_norm, lemma_norm, source_id)`; `(lang, lemma_norm)`.
+Indexes: `UNIQUE (lang, form_norm, lemma_norm, kind, source_id)`, `(lang, lemma_norm)`, `(source_id)`.
+
+### dictionary_lexicon
+Real-word guard lexicons (BR-EVAL-07): `lang text CHECK in ('en','ru')`, `word_norm text`; `PRIMARY KEY (lang, word_norm)`.
+Built by the importer from filtered headwords, forms and (for `ru`) translation strings.
 
 ## 3. Personal tables
 
 ### user_word
 | Column | Type | Notes |
 |---|---|---|
-| id | bigint PK | |
-| text | text NOT NULL | canonical display form (BR-VOC-03) |
-| text_norm | text NOT NULL **UNIQUE** | duplicate prevention (BR-VOC-01) |
-| word_count | smallint NOT NULL | |
-| status | text NOT NULL default `active` CHECK in (`active`,`suspended`) | `needs translation` is derived (no active translation) |
-| note | text | optional user note |
-| created_at, updated_at | timestamptz NOT NULL | |
+| id | integer PK | |
+| text | text | canonical display form (BR-VOC-03); `CHECK (char_length(text) BETWEEN 1 AND 80)` |
+| text_norm | text | |
+| text_compact | text **UNIQUE** | duplicate prevention (BR-VOC-01) |
+| word_count | smallint | `CHECK (word_count BETWEEN 1 AND 8)` |
+| status | text CHECK in (`active`,`suspended`) default `active` | "needs translation" is derived |
+| created_at, updated_at | timestamptz | |
 
-Indexes: GIN `text_norm gin_trgm_ops` (search); `(status, created_at)`.
+Index: GIN `(text_norm gin_trgm_ops)`.
 
 ### practice_translation
 | Column | Type | Notes |
 |---|---|---|
-| id | bigint PK | |
-| user_word_id | bigint FK → user_word ON DELETE CASCADE | |
-| text | text NOT NULL | Russian, original |
-| text_norm | text NOT NULL | |
-| pos | text | from dictionary, nullable |
-| sense_gloss | text | for display |
+| id | integer PK | |
+| user_word_id | FK → user_word ON DELETE CASCADE | |
+| text | text | `CHECK (char_length(text) BETWEEN 1 AND 120)` |
+| text_norm | text | |
+| pos | text NULL | |
+| sense_gloss | text NULL | |
 | origin | text CHECK in (`dictionary`,`user`) | |
-| is_active | boolean NOT NULL default true | BR-VOC-05 |
-| ordinal | smallint NOT NULL | display/prompt order |
+| is_active | boolean default true | |
+| ordinal | smallint | |
 | created_at | timestamptz | |
 
-Constraints: `UNIQUE (user_word_id, text_norm)`. Index: GIN `text_norm gin_trgm_ops` (search by Russian).
+Constraints: `UNIQUE (user_word_id, text_norm)`; `UNIQUE (user_word_id, ordinal) DEFERRABLE INITIALLY DEFERRED`.
+Index: GIN `(text_norm gin_trgm_ops)` (search by Russian).
 
 ### reading_session
-| Column | Type | Notes |
-|---|---|---|
-| id | bigint PK | |
-| pdf_fingerprint | text NOT NULL | PDF.js `fingerprints[0]` |
-| file_name | text NOT NULL | |
-| page_count | int | |
-| opened_at, last_activity_at | timestamptz | |
-
-Index: `(pdf_fingerprint)`.
+`id integer PK`, `pdf_fingerprint text`, `file_name text`, `page_count int CHECK (page_count ≥ 1)`,
+`file_size bigint`, `opened_at`. Constraint `UNIQUE (id, pdf_fingerprint)` (target of the composite FK below).
+Index `(pdf_fingerprint)`.
 
 ### word_occurrence
 | Column | Type | Notes |
 |---|---|---|
-| id | bigint PK | |
-| user_word_id | bigint FK → user_word ON DELETE CASCADE | |
-| reading_session_id | bigint FK → reading_session ON DELETE SET NULL | |
-| pdf_fingerprint | text NOT NULL | denormalized for "current PDF" queries without joins |
-| file_name | text | |
-| page_number | int NOT NULL CHECK (page_number ≥ 1) | |
-| selected_text | text NOT NULL | original selected form |
-| context_sentence | text NOT NULL | ≤ 300 chars (BR-OCC-04) |
-| context_hash | text NOT NULL | md5 of normalized sentence (for the unique key) |
-| selection_start, selection_end | int | offsets in context_sentence |
+| id | integer PK | |
+| user_word_id | FK → user_word ON DELETE CASCADE | |
+| reading_session_id | integer NULL | composite FK below |
+| pdf_fingerprint | text | copied from reading_session by the server |
+| file_name | text | copied |
+| page_number | int `CHECK (page_number ≥ 1)` | |
+| selected_text | text | original form |
+| context_sentence | text `CHECK (char_length(context_sentence) ≤ 300)` | |
+| context_hash | uuid | `md5(normalized sentence)::uuid` |
+| selection_start, selection_end | int | `CHECK (0 ≤ selection_start AND selection_start < selection_end AND selection_end ≤ char_length(context_sentence))` |
 | created_at | timestamptz | |
 
-Constraints: `UNIQUE (user_word_id, pdf_fingerprint, page_number, context_hash)` (BR-OCC-02).
-Index: `(pdf_fingerprint, user_word_id)`.
+Constraints: `UNIQUE (user_word_id, pdf_fingerprint, page_number, context_hash)` (BR-OCC-02);
+`FOREIGN KEY (reading_session_id, pdf_fingerprint) REFERENCES reading_session (id, pdf_fingerprint) ON DELETE SET NULL (reading_session_id)`.
+Index `(pdf_fingerprint, user_word_id)`.
 
 ### card
+Columns mirror the ts-fsrs 6 FSRS-6 `Card` (verified against 6.0.1; re-verified in Phase 5).
 | Column | Type | Notes |
 |---|---|---|
-| id | bigint PK | also the ts-fsrs `cardId` (stable, used as fuzz seed) |
-| user_word_id | bigint FK → user_word ON DELETE CASCADE | |
+| id | integer PK | also the ts-fsrs `cardId` (fuzz seed) |
+| user_word_id | FK → user_word ON DELETE CASCADE | |
 | direction | text CHECK in (`ru_en`,`en_ru`) | |
-| fsrs_model | text NOT NULL | `FSRS-6` |
-| state | smallint NOT NULL | 0 New, 1 Learning, 2 Review, 3 Relearning |
-| due_at | timestamptz NOT NULL | |
-| stability | double precision NOT NULL | days |
-| difficulty | double precision NOT NULL | 1–10 |
-| scheduled_days | double precision NOT NULL | |
-| learning_step | int NOT NULL | |
-| reps | int NOT NULL | |
-| lapses | int NOT NULL | |
-| last_review_at | timestamptz | null when New |
+| fsrs_model | text CHECK in (`FSRS-6`) | |
+| state | smallint CHECK (state BETWEEN 0 AND 3) | 0 New, 2 Review (1/3 unused with empty steps) |
+| schedule_status | text CHECK in (`new`,`learning`,`review`) | required by ts-fsrs 6 |
+| due_at | timestamptz | |
+| stability | double precision CHECK (≥ 0) | 0 when New |
+| difficulty | double precision CHECK (BETWEEN 0 AND 10) | 0 when New, else 1–10 |
+| scheduled_days | double precision CHECK (≥ 0) | |
+| learning_step | int CHECK (≥ 0) | |
+| reps, lapses | int CHECK (≥ 0) | |
+| last_review_at | timestamptz NULL | `CHECK ((state = 0) = (last_review_at IS NULL))` |
 | updated_at | timestamptz | |
 
-Constraints: `UNIQUE (user_word_id, direction)`. Indexes: `(direction, state)`, `(direction, due_at)`.
-(The exact FSRS column set follows the ts-fsrs 6 `Card` fields; Phase 5 verifies against the installed version.)
+Constraints: `UNIQUE (user_word_id, direction)`; `UNIQUE (id, user_word_id)` (composite FK target).
+Two cards per word are created in one transaction (BR-VOC-09), verified by a repository test.
 
 ### review_log
 | Column | Type | Notes |
 |---|---|---|
-| id | bigint PK | |
-| card_id | bigint FK → card ON DELETE CASCADE | |
-| attempt_id | bigint FK → attempt ON DELETE SET NULL, UNIQUE | the main-round attempt that caused it |
-| rating | smallint CHECK in (1,2,3) | Again/Hard/Good |
-| review_time | timestamptz NOT NULL | |
-| pre_state, pre_due_at, pre_stability, pre_difficulty, pre_scheduled_days, pre_learning_step, pre_last_review_at, pre_reps, pre_lapses | | pre-review snapshot (rollback, BR-FSRS-06) |
-| post_stability, post_difficulty, post_due_at | | convenience for analysis |
+| id | integer PK | |
+| card_id | FK → card ON DELETE CASCADE | |
+| attempt_id | integer NULL UNIQUE, FK → attempt ON DELETE NO ACTION | the main-round attempt; null for resets |
+| rating | smallint CHECK in (0,1,2,3) | 0 = Manual (reset), 1 Again, 2 Hard, 3 Good |
+| review_time | timestamptz | |
+| pre_state, pre_schedule_status, pre_due_at, pre_stability, pre_difficulty, pre_scheduled_days, pre_learning_step, pre_reps, pre_lapses | same types as `card` | pre-review snapshot |
+| pre_last_review_at | timestamptz NULL | |
+| rolled_back | boolean default false | set by "Accept my answer" (BR-EVAL-10) |
 
-Index: `(card_id, review_time)`.
+Constraint: `CHECK ((rating = 0) = (attempt_id IS NULL))`. Index `(card_id, review_time, id)`.
+`NO ACTION` is checked at statement end, so a word-delete cascade that removes both rows succeeds, while stray deletes
+of attempts are blocked. Sessions and attempts are never deleted except through word deletion.
 
 ### study_session
 | Column | Type | Notes |
 |---|---|---|
-| id | bigint PK | |
+| id | integer PK | |
 | mode | text CHECK in (`all`,`current_pdf`) | |
 | direction | text CHECK in (`ru_en`,`en_ru`,`mixed`) | |
 | requested_size | smallint CHECK in (10,20,30,50) | |
-| pdf_fingerprint | text | required when mode = `current_pdf` (CHECK) |
+| pdf_fingerprint | text NULL | `CHECK ((mode = 'current_pdf') = (pdf_fingerprint IS NOT NULL))` |
+| pdf_file_name | text NULL | for display |
 | status | text CHECK in (`active`,`completed`,`abandoned`) | |
-| phase | text CHECK in (`main`,`retry`,`done`) | |
-| retry_queue | bigint[] NOT NULL default `{}` | ordered session_item ids; each at most once (BR-SES-03) |
-| current_item_id | bigint | |
-| new_card_cap_applied | boolean | for transparency |
-| started_at, completed_at, updated_at | timestamptz | |
+| started_at | timestamptz | |
+| ended_at | timestamptz NULL | `CHECK ((status = 'active') = (ended_at IS NULL))` |
+| summary | jsonb NULL | frozen counts at end (BR-SES-11); `CHECK ((status = 'active') = (summary IS NULL))` |
 
-Constraint: partial unique index `ON study_session ((true)) WHERE status = 'active'` — at most one active session (BR-SES-07).
+Partial unique index: `CREATE UNIQUE INDEX one_active_session ON study_session ((true)) WHERE status = 'active'`
+(BR-SES-09). A concurrent second insert raises `23505`, mapped to `409 CONFLICT`.
+Phase and current item are **derived** (no stored pointer): current = the lowest-`position` `pending` item, else the
+lowest-`retry_seq` queued item; phase = `main` if any pending item, else `retry` if any queued item, else finished.
 
 ### study_session_item
 | Column | Type | Notes |
 |---|---|---|
-| id | bigint PK | |
-| session_id | bigint FK → study_session ON DELETE CASCADE | |
-| card_id | bigint FK → card ON DELETE CASCADE | |
-| user_word_id | bigint NOT NULL | denormalized for the uniqueness rule |
-| position | smallint NOT NULL | main-round order |
-| bucket | text CHECK in (`new`,`due`,`other`) | why it was selected |
+| id | integer PK | |
+| session_id | FK → study_session ON DELETE CASCADE | |
+| card_id | integer | composite FK below |
+| user_word_id | integer | composite FK below (uniqueness rule) |
+| position | smallint | main-round order |
+| bucket | text CHECK in (`new`,`due`,`other`) | |
 | from_current_pdf | boolean | |
-| prompt | jsonb NOT NULL | translations/word shown (frozen at selection) |
-| hint_used | boolean NOT NULL default false | BR-HINT-02 |
-| main_outcome | text | outcome of the first answer |
-| fsrs_rating | smallint | rating applied (null until answered) |
-| status | text CHECK in (`pending`,`passed`,`failed_pending_retry`,`passed_on_retry`,`skipped`) | |
+| frozen | jsonb | prompt, hint target, accepted variants (BR-PROMPT-03) |
+| hint_used_main | boolean default false | BR-HINT-02 |
+| status | text CHECK in (`pending`,`passed`,`failed_pending_retry`,`passed_on_retry`,`failed_final`,`skipped`) | |
+| retry_seq | int NULL | position in retry queue; `CHECK ((retry_seq IS NOT NULL) = (status = 'failed_pending_retry'))` |
+| retry_failures | smallint default 0 | for the retry cap (BR-SES-06) |
 
-Constraints: `UNIQUE (session_id, card_id)`, `UNIQUE (session_id, user_word_id)` (BR-SEL-05), `UNIQUE (session_id, position)`.
+Constraints: `FOREIGN KEY (card_id, user_word_id) REFERENCES card (id, user_word_id) ON DELETE CASCADE`;
+`UNIQUE (session_id, card_id)`, `UNIQUE (session_id, user_word_id)` (BR-SEL-06), `UNIQUE (session_id, position)`,
+`UNIQUE (session_id, retry_seq)` (each item at most once in the queue, by construction), `UNIQUE (id, session_id)`.
+Index `(card_id)`.
+Re-appending to the queue: `retry_seq = max(retry_seq) + 1` within the session, under the session row lock.
 
 ### attempt
 | Column | Type | Notes |
 |---|---|---|
-| id | bigint PK | |
-| client_attempt_id | uuid NOT NULL UNIQUE | idempotency (BR-SES-08) |
-| session_id | bigint FK → study_session ON DELETE CASCADE | |
-| session_item_id | bigint FK → study_session_item ON DELETE CASCADE | |
-| card_id | bigint FK → card ON DELETE CASCADE | |
-| user_word_id | bigint NOT NULL | for statistics without joins |
-| direction | text | |
-| round | text CHECK in (`main`,`retry`) | |
-| input_method | text CHECK in (`voice`,`text`,`none`) | `none` for "I don't know" |
-| recognized_text | text | top transcript |
-| recognized_alternatives | jsonb | `[{transcript, confidence}]` |
-| recognition_count | smallint | recordings before confirmation (BR-SES-09) |
-| confirmed_answer | text | the evaluated text |
+| id | integer PK | |
+| client_attempt_id | uuid | idempotency key (BR-SES-10) |
+| payload_hash | text | detects reuse of a key with a different payload |
+| session_id | integer | composite FK below |
+| session_item_id | integer | composite FK below |
+| round | text CHECK in (`main`,`main_reask`,`retry`) | `main_reask` = second answer after `alternative` |
+| input_method | text CHECK in (`voice`,`text`,`none`) | `none` = "I don't know" |
+| recognized_text | text NULL | |
+| recognized_alternatives | jsonb NULL | `[{transcript, confidence}]` |
+| recognition_count | smallint NULL CHECK (≥ 1) | |
+| confirmed_answer | text NULL CHECK (char_length ≤ 200) | null for `dont_know` |
 | hint_used | boolean | |
 | outcome | text CHECK in (`correct`,`correct_form`,`alternative`,`typo`,`incorrect`,`dont_know`) | |
-| matched_answer | text | accepted answer that matched |
-| edit_distance | smallint | for typo |
-| fsrs_rating | smallint | null for retry attempts |
+| overridden | boolean default false | "Accept my answer" |
+| matched_answer | text NULL | |
+| edit_distance | smallint NULL | `CHECK ((outcome = 'typo') = (edit_distance IS NOT NULL))` |
+| fsrs_rating | smallint NULL CHECK in (1,2,3) | set on the attempt that triggered the review |
 | created_at | timestamptz | |
 
-Indexes: `(user_word_id, outcome)` (problem words), `(session_id, created_at)`.
+Constraints: `UNIQUE (client_attempt_id)`; `FOREIGN KEY (session_item_id, session_id) REFERENCES study_session_item (id, session_id) ON DELETE CASCADE`;
+`CHECK ((outcome = 'dont_know') = (input_method = 'none'))`;
+`CHECK (round <> 'retry' OR fsrs_rating IS NULL)`;
+`CREATE UNIQUE INDEX one_main_attempt_per_item ON attempt (session_item_id) WHERE round = 'main'`.
+Indexes: `(session_item_id)`, `(session_id, created_at)`,
+`(created_at DESC) WHERE outcome IN ('incorrect','dont_know') AND NOT overridden` (problem words join via item).
+Card, word and direction are reached through the item (no denormalized copies).
 
 ### app_settings
-Single row: `id smallint PK CHECK (id = 1)`, `settings jsonb NOT NULL` (validated by the Zod settings schema),
-`updated_at`.
+Single row: `id smallint PK CHECK (id = 1)`, `settings jsonb` (read as `{...defaults, ...stored}` then validated, so new
+fields never break old rows), `updated_at`.
 
 ## 4. Key queries
 
-- **Duplicate check / add**: `INSERT … ON CONFLICT (text_norm) DO NOTHING RETURNING id`, then select existing.
-- **Lookup**: `SELECT … FROM dictionary_entry WHERE headword_norm = $1` ∪ entries for
-  `SELECT lemma_norm FROM dictionary_form WHERE lang='en' AND form_norm = $1`.
-- **Selection candidates**: cards joined to active words having an active practice translation, filtered by
-  direction; current-PDF flag via `EXISTS (SELECT 1 FROM word_occurrence o WHERE o.user_word_id = w.id AND o.pdf_fingerprint = $fp)`.
-  Retrievability is computed in core (ts-fsrs forgetting curve), not in SQL; candidate count is small (personal vocabulary).
-- **Problem words**: `SELECT user_word_id, count(*) FILTER (WHERE outcome IN ('incorrect','dont_know')) …` + well-learned
-  filter computed in core.
+- **Add word**: `INSERT … ON CONFLICT (text_compact) DO NOTHING RETURNING id`; if nothing returned, select the existing word.
+- **Lookup**: entries by `headword_norm = $q OR headword_compact = $c`, plus entries for lemmas from
+  `dictionary_form WHERE lang = 'en' AND form_norm = $q`.
+- **Answer facts** (one round-trip): for the answer's tokens, `dictionary_form` rows, `dictionary_lexicon` membership,
+  and (for `ru_en`) `dictionary_translation.text_norm = ANY(prompted)` joined to entry headwords.
+- **Selection candidates**: all cards of practisable words with `EXISTS` on `word_occurrence.pdf_fingerprint` for the PDF
+  flag; R and ordering are computed in core (a personal vocabulary is at most a few thousand cards).
+- **Vocabulary list**: loaded in full with per-word aggregates (mistakes, cards) and filtered/sorted in the service using
+  core functions; paginated by offset.
 
-## 5. Deletion and integrity rules
+## 5. Integrity rules
 
-- Deleting a `user_word` cascades to practice translations, occurrences, cards, review logs, session items and attempts
-  (BR-VOC-07). A session whose items are all deleted remains with its status.
-- Re-importing a dictionary source deletes and re-inserts that source's dictionary rows only.
-- `card` rows are created in the same transaction as their `user_word` (two rows, BR-VOC-09).
-- FSRS update + attempt insert + review_log insert + session state update happen in one transaction with
-  `SELECT … FOR UPDATE` on the session row.
+- Deleting a `user_word` cascades to translations, occurrences, cards, review logs, items and attempts (BR-VOC-07).
+  Completed sessions keep their frozen `summary`. If the word is in the active session, its item is removed by the
+  cascade and the derived current item simply moves on.
+- Suspend / reset / last translation deactivated for a word in the active session → its item becomes `skipped`
+  (BR-VOC-12), in the same transaction, under the session row lock.
+- Attempt + FSRS card update + review-log insert + item status change happen in one transaction with
+  `SELECT … FOR UPDATE` on the session row. Word-mutating endpoints take the same lock when an active session exists.
+- Dictionary rebuild never touches personal tables (tested).
 
 ## 6. Migrations
 
-- `drizzle-kit generate` from `packages/db/src/schema.ts`; SQL files committed under `packages/db/migrations`.
-- Custom SQL migrations (extensions, partial unique index, trigram indexes if not expressible) via `drizzle-kit generate --custom`.
-- Migrations run on server start in development and via `pnpm db:migrate` otherwise; tests migrate a fresh tmpfs database.
+- `drizzle-kit generate` from `packages/db/src/schema.ts`; SQL committed under `packages/db/migrations`.
+- Custom SQL migrations (`pg_trgm`, partial unique indexes, deferrable constraints, composite FKs with column lists)
+  via `drizzle-kit generate --custom`.
+- The server applies pending migrations on start under a Postgres advisory lock and refuses to start on failure.
+  Tests migrate a fresh tmpfs database once per run.

@@ -6,12 +6,14 @@ The kickoff proposed Nuxt 3. Nuxt 3 reached end of life on 2026-07-31 (nuxt.com 
 current. PDF.js and the Web Speech API are browser-only; the app is local and single-user, so SSR brings no benefit.
 
 ## Decision
-Use Nuxt 4 with `ssr: false` (SPA). Production build is static files served by Fastify.
+Use Nuxt 4 with `ssr: false` (SPA). Production build: `nuxi generate` → static files served by Fastify with an SPA fallback.
 
 ## Alternatives
 - Nuxt 3: end of life, no security fixes — rejected.
 - Nuxt 4 with SSR + `<ClientOnly>`: works, but more complexity (hydration, server bundle must avoid pdfjs) for no gain.
-- Plain Vue 3 + Vite: lighter, but loses Nuxt routing/auto-imports conventions requested by the owner.
+- Plain Vue 3 + Vite + Vue Router: slightly simpler (no Nitro, no `nuxi generate`, no dev-proxy quirks) and a fully
+  valid choice. Nuxt is kept because the owner proposed it and it brings file routing, auto-imports and ready modules
+  (color-mode, test-utils). The owner may choose Vite instead at approval time; the rest of the architecture is unaffected.
 
 ## Consequences
 + No SSR pitfalls with pdfjs-dist/speech; simpler mental model.

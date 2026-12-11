@@ -6,9 +6,11 @@ Answers must be judged consistently: case/punctuation-insensitive, multiple vali
 accepting unrelated words, word forms in both languages. Must be well tested.
 
 ## Decision
-`packages/core/evaluation` is a pure function with injected lookup tables (accepted answers, form→lemma maps, "is a real
-word" predicate). Normalization BR-NORM; outcomes and order BR-EVAL-03; Damerau–Levenshtein (OSA) with a length-based
-threshold (0/1/2); real-word guard; per-token matching for multi-word answers. No ML, no external calls.
+`packages/core/evaluation` is pure. Accepted variants are frozen on the session item; dictionary facts about the answer
+(lemmas, spelling variants, lexicon membership, alternative headwords) are fetched by the service in one batched query
+(`requiredFacts` → query → `evaluateAnswer(item, answer, facts)`). Normalization BR-NORM; outcomes and order BR-EVAL-03; Damerau–Levenshtein (OSA) with a length-based
+threshold (0/1/2) per word; real-word guard per word with filtered lexicons; translation parsing (lists,
+placeholders, parentheses); spelling variants; Russian aspect pairs; an "Accept my answer" override with FSRS rollback (D9). No ML, no external calls.
 
 ## Alternatives
 - Pure Levenshtein ratio threshold: accepts unrelated short words (`clam`/`claim`).

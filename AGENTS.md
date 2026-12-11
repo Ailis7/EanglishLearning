@@ -55,7 +55,7 @@ wins for architecture. Fix the disagreement in the same change; never leave it.
 ## 4. Coding conventions
 
 - TypeScript `strict: true` everywhere; no `any` without a comment explaining why.
-- ESM modules. Node 24 LTS. pnpm workspaces.
+- ESM modules. Node 24 LTS (`>=24.15 <25`). pnpm workspaces.
 - Naming: `camelCase` for variables/functions, `PascalCase` for types/components, `snake_case` for
   database tables and columns, `kebab-case` for file names except Vue components (`PascalCase.vue`).
 - Domain functions are pure and take `now: Date` as a parameter (no hidden `new Date()` in core).
@@ -99,7 +99,9 @@ Testing starts in Phase 1 and is part of every task's definition of done.
   files), API routes via `fastify.inject()`.
 - **E2E (Playwright, Chrome)**: PDF reading → add word; voice training with the **fake speech
   recognizer**; incorrect answer → retry round; session completion; statistics update.
-- Tests use fixtures, never the full dictionary dump. Time is injected (`now`), never real clock.
+- Tests use fixtures, never the full dictionary dump. Time is injected (`now` in core; the server `Clock` provider,
+  set via `/api/test/clock` in integration/e2e), never the real clock. FSRS fuzz is disabled in tests except one bounds test.
+- Rules that depend on an open decision ([Dn] in `BUSINESS_RULES.md`) are not implemented before the owner decides.
 - A feature is not done because it worked once manually. It is done when its tests pass, its
   acceptance criteria in `IMPLEMENTATION_PLAN.md` are met, and docs are updated.
 - After a failing run, re-run only the failing tests while fixing; run the full suite before marking done.

@@ -7,10 +7,13 @@ scheduling. ts-fsrs 6.0 (Oct 2026) made FSRS-7 default and requires Node ≥ 24;
 "days to 90 % recall".
 
 ## Decision
-- `ts-fsrs` 6.x, `DefaultScheduler({ version: 'FSRS-6', desiredRetention: 0.9, learningSteps: [], relearningSteps: [],
-  enableFuzz: true, maximumInterval: 36500 })`, wrapped by `packages/core/scheduling`.
+- `ts-fsrs` 6.x, `await DefaultScheduler({ version: 'FSRS-6', desiredRetention: 0.9, learningSteps: [], relearningSteps: [],
+  enableShortTerm: true, enableFuzz: true, maximumInterval: 36500 })`, created once at server start, wrapped by
+  `packages/core/scheduling`. With empty steps every reviewed card is in state Review (verified: New → Again 1 d /
+  Hard 2 d / Good 3 d). `schedule_status` must be persisted (ts-fsrs 6 requires it).
 - Ratings: Again / Hard / Good only (BR-FSRS-03).
-- Exactly **one** `review()` per card per session, with the first main-round answer. Retry attempts are stored with
+- Exactly **one** `review()` per card per **local day**: once per session item (first main-round answer, or the
+  re-ask after an `alternative`), and cards reviewed earlier today are not selected again. Retry attempts are stored with
   `round = retry` and never sent to FSRS. Review log stores the pre-review snapshot (rollback, replay).
 - Card `id` is the ts-fsrs `cardId` (stable fuzz seed). FSRS runs server-side only.
 

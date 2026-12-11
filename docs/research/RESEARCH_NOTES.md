@@ -116,7 +116,7 @@ Kaikki English (same words):
 | 1 | "Any valid dictionary translation accepted" is ambiguous for RU→EN | `alternative` outcome (D2) |
 | 2 | Spec order "New first" can starve due reviews | New-card cap proposal (D1) |
 | 3 | Directions: one FSRS state or two | Two cards (D4); one word once per session |
-| 4 | "Well learned" needs an FSRS-based definition | RU→EN card, S ≥ 21 d, R ≥ 0.9 (D3) |
+| 4 | "Well learned" needs an FSRS-based definition | RU→EN card, S ≥ 21 d, R ≥ 0.80 (D3; 0.90 would drop cards on their due day) |
 | 5 | Saving inflected form vs lemma | Lemma by default, user can choose form (BR-VOC-03) |
 | 6 | Dictionary re-import could break links to personal data | Link by normalized headword + translation snapshot (ADR-0009) |
 | 7 | Missing translations / dictionary errors | Editable practice translations; needs-translation status |

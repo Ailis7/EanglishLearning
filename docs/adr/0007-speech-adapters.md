@@ -17,4 +17,4 @@ The UI always shows whether recognition is on-device or cloud.
 - Paid cloud STT: not allowed.
 
 ## Consequences
-+ Zero cost, quick MVP, testable. − Privacy limitation (documented); browser dependency (Chrome primary, Edge best effort).
++ Zero cost, quick MVP, testable. − Privacy limitation (documented); browser dependency (Chrome and Edge both tested; Edge cloud outages mitigated by typing fallback).
