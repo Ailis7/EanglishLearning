@@ -1,5 +1,5 @@
 # ADR-0005: FSRS via ts-fsrs (FSRS-6), one review per card per session
-Status: Proposed · Date: 2026-12-11
+Status: Accepted (2026-12-11) · Date: 2026-12-11
 
 ## Context
 FSRS must be used via a maintained library. Incorrect cards are retried in the same session and retries must not inflate
@@ -24,4 +24,4 @@ scheduling. ts-fsrs 6.0 (Oct 2026) made FSRS-7 default and requires Node ≥ 24;
 - femto-fsrs / fsrs.js / custom implementation — rejected (minimal / abandoned / risky).
 
 ## Consequences
-+ Clean, explainable schedule; well-learned threshold is meaningful. − Node 24 required; v6 API is new (isolated in adapter).
++ Clean, explainable schedule; well-learned threshold is meaningful. − Node ≥ 24 required (we use 26 LTS); v6 API is new (isolated in adapter).

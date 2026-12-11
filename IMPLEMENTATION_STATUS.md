@@ -4,8 +4,8 @@ _Last updated: 2026-12-11_
 
 ## Current phase
 
-**Phase 0 — Product discovery and documentation.** Documentation drafted, independently reviewed, and revised;
-**awaiting owner approval** of the documents and of the open decisions below. No application code has been written.
+**Phase 0 — Product discovery and documentation: approved by the owner on 2026-12-11.** All recommended options for
+D1–D10 accepted. Next: Phase 1 (waiting for the development machine: Node 26 LTS, pnpm, Docker, Git).
 
 ## Completed
 
@@ -14,14 +14,15 @@ _Last updated: 2026-12-11_
 - [x] Research: FSRS libraries, FreeDict, Kaikki/Wiktextract, Web Speech API, PDF.js + Nuxt, backend/ORM, PostgreSQL.
 - [x] Dictionary sample words tested on real data (FreeDict eng-rus 2026.12.07, Kaikki English, Dec 2026).
 - [x] Documentation set and ADRs 0001–0010 created.
+- [x] Owner approval of docs and decisions D1–D10.
 - [x] Five independent reviews (product consistency, architecture, database & business logic, learning engine/FSRS,
       testing & edge cases): ~150 findings; all Critical and Major findings resolved in the documents (see Review record).
 
-## Open decisions (owner approval needed)
+## Decisions D1–D10 (accepted 2026-12-11: recommended options)
 
-Phase 5a is blocked until D1, D2, D3, D8, D9 are decided. The recommended option is what the docs describe.
+The owner accepted every recommended option; the [Dn] rules in `BUSINESS_RULES.md` are now in force.
 
-| Id | Question | Recommendation | Alternative(s) | Where |
+| Id | Question | Accepted | Alternative(s) | Where |
 |---|---|---|---|---|
 | D1 | New-card limits. Plain "New first" lets a batch of new words push due reviews out for days. | Max 50 % New when due cards exist + max 20 new cards per day (setting) | Plain New → Due → Other as written in the kickoff | BR-SEL-04 |
 | D2 | Grading of near-target answers: (a) a different valid English word for the shown Russian (`count` for `считать`); (b) an inflected form (`considered` for `consider`). | (a) ask once more for the target word, rate by the second answer (Hard if right); (b) accept as correct, Good | (a) accept as Good per "any valid translation"; accept as Hard. (b) rate Hard | BR-EVAL-03/11, BR-FSRS-03 |
@@ -65,6 +66,8 @@ Phases 1–8 as in `IMPLEMENTATION_PLAN.md`. Next: Phase 1 — Foundation, setti
 | 2026-12-11 | Dictionary data never committed to Git; importer downloads and rebuilds it | Licensing/size (ADR-0004) |
 | 2026-12-11 | "Reading font size" = PDF zoom (PDFs have no reflowable font size) | Interpretation |
 | 2026-12-11 | Extras kept as low-cost minor improvements: Reset progress, word text edit, translation reorder, interleaving new cards, due-today badge, auto-listen | Minor improvements |
+| 2026-12-11 | Owner approved the documentation and D1–D10 (recommended options) | Approval |
+| 2026-12-11 | Node 26 LTS instead of 24 (newest LTS, fresh machine; all dependencies support it) | Minor (runtime version) |
 | 2026-12-11 | Session summary counts frozen at session end (exception to "no stored derived data") | Data integrity |
 
 ## Review record (2026-12-11)

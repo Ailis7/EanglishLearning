@@ -1,6 +1,6 @@
 # Database design (PostgreSQL 18)
 
-Status: **Proposed**. Implemented with a Drizzle ORM schema and generated SQL migrations in `packages/db`.
+Status: **Accepted** (2026-12-11). Implemented with a Drizzle ORM schema and generated SQL migrations in `packages/db`.
 Extension (first, hand-written migration): `pg_trgm`.
 
 Two logically separate areas:

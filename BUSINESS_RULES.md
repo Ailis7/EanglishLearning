@@ -3,10 +3,8 @@
 This document is the **source of truth for behaviour**. Each rule has an id (`BR-…`) that code and tests
 reference.
 
-**Pending decisions.** Rules marked **[Dn]** depend on an open owner decision listed in
-`IMPLEMENTATION_STATUS.md` → Open decisions. The text below describes the **recommended** option. No rule marked
-[Dn] may be implemented before the owner decides; Phase 5 is blocked on D1–D3 and D8–D9. Where cheap, the rule is
-implemented behind a config flag so both options are testable.
+**Decisions.** Rules marked **[Dn]** were open owner decisions; on 2026-12-11 the owner accepted the recommended
+option for all of them (`IMPLEMENTATION_STATUS.md` → Decisions). They are binding like any other rule.
 
 Glossary:
 - **Dictionary entry** – imported, read-only linguistic data (headword + part of speech + senses + translations).
@@ -242,8 +240,7 @@ current PDF fingerprint, `now`, local-day boundaries, `newCardsPerDay` setting. 
   1. `newBudget = min(N, newCardsPerDay − new cards already introduced today)` (default `newCardsPerDay = 20`);
   2. if any Due card exists, `newQuota = min(newBudget, floor(N / 2))`, else `newQuota = newBudget`;
   3. fill: New up to `newQuota` → Due → remaining New up to `newBudget` → Other.
-  Without D1 approval the order is plain New → Due → Other with no limits.
-- **BR-SEL-05** `current_pdf` priority (P = cards with an occurrence in the current PDF, G = all others), the New
+  - **BR-SEL-05** `current_pdf` priority (P = cards with an occurrence in the current PDF, G = all others), the New
   quota computed once over N: P-New → P-Due → G-Due → P-Other → G-New → G-Other, each list honouring BR-SEL-04.
   If P is empty, the session behaves like `all` and the UI says "No words from this PDF yet".
 - **BR-SEL-06** A user word appears **at most once** per session.

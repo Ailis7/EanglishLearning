@@ -1,6 +1,6 @@
 # Architecture
 
-Status: **Proposed** (awaiting owner approval). Versions verified on 2026-12-11 from the npm registry
+Status: **Accepted** (2026-12-11) (awaiting owner approval). Versions verified on 2026-12-11 from the npm registry
 and official sources (see `docs/research/RESEARCH_NOTES.md`).
 
 ## 1. Overview
@@ -25,7 +25,7 @@ and a framework-free domain core shared by the server and tests.
 
 | Concern | Choice | Why |
 |---|---|---|
-| Runtime | Node.js **24 LTS**, `engines: ">=24.15.0 <25"`, `.nvmrc` | ts-fsrs 6 needs ≥ 24; Nuxt 4.7.1 needs ^24.15 (Node 26 is also an option later) |
+| Runtime | Node.js **26 LTS** (Active LTS since 2026-10-28, supported to 2029-04-30), `engines: ">=26.15.0 <27"`, `.nvmrc` | Newest LTS; ts-fsrs 6 needs ≥ 24; Nuxt 4.7.1 supports ≥ 26 |
 | Package manager | pnpm workspaces | Simple monorepo with shared packages |
 | Language | TypeScript (strict) | Shared types front/back |
 | Frontend | **Nuxt 4** (4.7.x), Vue 3.5, `ssr: false`, built with `nuxi generate` | Nuxt 3 reached end of life on 2026-07-31; SPA mode avoids SSR issues with PDF.js and browser speech APIs; Nuxt kept (owner's proposal) for file routing, auto-imports and modules such as color-mode. Honest alternative: plain Vue 3 + Vite + Vue Router would be slightly simpler (ADR-0002) |

@@ -1,5 +1,5 @@
 # ADR-0010: Rule-based, pure answer evaluation
-Status: Proposed · Date: 2026-12-11
+Status: Accepted (2026-12-11) · Date: 2026-12-11
 
 ## Context
 Answers must be judged consistently: case/punctuation-insensitive, multiple valid translations, typo detection without

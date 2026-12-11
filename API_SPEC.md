@@ -1,6 +1,6 @@
 # API specification
 
-Status: **Proposed**. Base path `/api`. JSON over HTTP, served by Fastify on `127.0.0.1`.
+Status: **Accepted** (2026-12-11). Base path `/api`. JSON over HTTP, served by Fastify on `127.0.0.1`.
 All request/response bodies are Zod schemas in `packages/contracts`; the server validates every request and (in
 development/test) every response. Schemas are strict (unknown properties rejected). Ids are integers. Timestamps are
 ISO-8601 UTC strings.

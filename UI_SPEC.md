@@ -1,7 +1,7 @@
 # UI specification
 
-Status: **Proposed**. Desktop-first (≥ 1024 px), Chrome/Edge. Light and dark themes. Interface language:
-**Russian UI labels are OPEN** (default proposal: English UI with Russian content; see Open decisions).
+Status: **Accepted** (2026-12-11). Desktop-first (≥ 1024 px), Chrome/Edge. Light and dark themes. Interface language:
+English UI labels with Russian content (D6).
 
 ## 1. Navigation
 

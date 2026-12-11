@@ -1,5 +1,5 @@
 # ADR-0004: Dictionary sources, licensing and import
-Status: Proposed · Date: 2026-12-11
+Status: Accepted (2026-12-11) · Date: 2026-12-11
 
 ## Context
 Need free, local EN→RU translations plus definitions, POS, IPA, examples and inflected forms. Tests (Research notes §1–2):

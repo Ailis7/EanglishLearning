@@ -12,7 +12,7 @@ read a PDF → select an unknown word/expression → see Russian translations fr
 dictionary → save it → practise it with **voice flashcards** (RU→EN is the priority) →
 answers are evaluated automatically and scheduled with **FSRS** → see simple progress stats.
 
-Not a SaaS. One user. No accounts. Runs on the user's computer (Docker Compose + Node).
+Not a SaaS. One user. No accounts. Runs on the user's computer (Docker Compose + Node 26 LTS).
 Full context: `PROJECT_CONTEXT.md`. Full behaviour: `PRODUCT_SPEC.md` and `BUSINESS_RULES.md`.
 
 ## 2. Document map
@@ -55,7 +55,7 @@ wins for architecture. Fix the disagreement in the same change; never leave it.
 ## 4. Coding conventions
 
 - TypeScript `strict: true` everywhere; no `any` without a comment explaining why.
-- ESM modules. Node 24 LTS (`>=24.15 <25`). pnpm workspaces.
+- ESM modules. Node 26 LTS (`>=26.15 <27`). pnpm workspaces.
 - Naming: `camelCase` for variables/functions, `PascalCase` for types/components, `snake_case` for
   database tables and columns, `kebab-case` for file names except Vue components (`PascalCase.vue`).
 - Domain functions are pure and take `now: Date` as a parameter (no hidden `new Date()` in core).
@@ -101,7 +101,6 @@ Testing starts in Phase 1 and is part of every task's definition of done.
   recognizer**; incorrect answer → retry round; session completion; statistics update.
 - Tests use fixtures, never the full dictionary dump. Time is injected (`now` in core; the server `Clock` provider,
   set via `/api/test/clock` in integration/e2e), never the real clock. FSRS fuzz is disabled in tests except one bounds test.
-- Rules that depend on an open decision ([Dn] in `BUSINESS_RULES.md`) are not implemented before the owner decides.
 - A feature is not done because it worked once manually. It is done when its tests pass, its
   acceptance criteria in `IMPLEMENTATION_PLAN.md` are met, and docs are updated.
 - After a failing run, re-run only the failing tests while fixing; run the full suite before marking done.

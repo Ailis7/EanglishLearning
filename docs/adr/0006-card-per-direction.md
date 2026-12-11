@@ -1,5 +1,5 @@
 # ADR-0006: One card per (word, direction); RU→EN is the reference for statistics
-Status: Proposed (owner decision D3/D4) · Date: 2026-12-11
+Status: Accepted (2026-12-11) · Date: 2026-12-11
 
 ## Context
 Recognising a word (EN→RU) is much easier than producing it (RU→EN). One FSRS state fed by both skills would overestimate

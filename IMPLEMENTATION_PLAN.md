@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: **Proposed**. Each phase lists objective, scope, tasks, deliverables, acceptance criteria, required tests and
+Status: **Accepted** (2026-12-11). Each phase lists objective, scope, tasks, deliverables, acceptance criteria, required tests and
 regression checks. A phase is done when its tests pass, acceptance criteria are met, an independent sub-agent review
 (not the author) is resolved, and docs plus `IMPLEMENTATION_STATUS.md` are updated.
 

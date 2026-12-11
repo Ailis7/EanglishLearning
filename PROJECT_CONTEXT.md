@@ -40,7 +40,7 @@ grammar. The user values the **Russian → English spoken** exercise most.
 
 ## Important constraints
 
-- Personal use only; single user; no accounts; runs locally (Docker Compose + Node 24).
+- Personal use only; single user; no accounts; runs locally (Docker Compose + Node 26 LTS).
 - Free, open dictionary data only (Wiktionary-derived: Kaikki/Wiktextract and FreeDict/WikDict,
   CC BY-SA 4.0). Dictionary lookups must not call external services.
 - Speech recognition uses the browser Web Speech API. **In Chrome/Edge the audio may be sent to

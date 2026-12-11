@@ -1,5 +1,5 @@
 # ADR-0009: Practice translations separate from dictionary data
-Status: Proposed · Date: 2026-12-11
+Status: Accepted (2026-12-11) · Date: 2026-12-11
 
 ## Context
 Dictionary data is imported, replaceable and sometimes incomplete or wrong. Personal learning data must stay stable across

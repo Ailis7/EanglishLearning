@@ -1,5 +1,5 @@
 # ADR-0002: Nuxt 4 in SPA mode
-Status: Proposed (changes the proposed "Nuxt 3") · Date: 2026-12-11
+Status: Accepted (2026-12-11) · Date: 2026-12-11
 
 ## Context
 The kickoff proposed Nuxt 3. Nuxt 3 reached end of life on 2026-07-31 (nuxt.com migration page); Nuxt 4.7.1 is

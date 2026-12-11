@@ -1,5 +1,5 @@
 # ADR-0003: PostgreSQL 18 + Drizzle ORM 0.45 + node-postgres
-Status: Proposed · Date: 2026-12-11
+Status: Accepted (2026-12-11) · Date: 2026-12-11
 
 ## Context
 Need a normalized schema, migrations, trigram search, and transactions with row locks for session updates.

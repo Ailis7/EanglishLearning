@@ -1,5 +1,5 @@
 # ADR-0001: Monorepo with framework-free core and Fastify API
-Status: Proposed · Date: 2026-12-11
+Status: Accepted (2026-12-11) · Date: 2026-12-11
 
 ## Context
 Learning logic (evaluation, FSRS, selection, sessions) is the most critical and most tested part. The owner asked for

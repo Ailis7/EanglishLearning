@@ -1,5 +1,5 @@
 # ADR-0008: PDF.js with a custom text-layer renderer; the PDF stays client-side
-Status: Proposed · Date: 2026-12-11
+Status: Accepted (2026-12-11) · Date: 2026-12-11
 
 ## Context
 Core feature: select text and capture page + sentence. PDFs must not be stored. Wrapper components hide the text-item data

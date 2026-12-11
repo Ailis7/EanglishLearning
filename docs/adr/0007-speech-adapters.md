@@ -1,5 +1,5 @@
 # ADR-0007: Speech adapters over the Web Speech API
-Status: Proposed · Date: 2026-12-11
+Status: Accepted (2026-12-11) · Date: 2026-12-11
 
 ## Context
 Voice is the primary input. Web Speech API is free and built in, but in Chrome/Edge audio is processed by Google/Microsoft
