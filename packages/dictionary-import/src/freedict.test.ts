@@ -203,21 +203,34 @@ describe('FreeDict merge (DATABASE.md §2)', () => {
 })
 
 describe('FreeDict merge: new entries', () => {
-  it('a new entry for another part of speech drops translations Kaikki has for the headword', () => {
+  it('no new entry when Kaikki has the headword under another part of speech', () => {
     const noun: CandidateEntry = { id: 1, pos: 'noun', senses: [sense(10, 'Colour.', [], ['цвет'])] }
+    expect(
+      mergeFreeDictEntry(fd('verb', [{ label: 'become red', texts: ['краснеть'] }]), [], [noun]),
+    ).toEqual([])
+  })
+
+  it('a new entry keeps each translation once', () => {
     const entry = fd('verb', [
-      { label: 'become red', texts: ['краснеть', 'цвет'] },
-      { label: 'tint', texts: ['цвет'] },
+      { label: 'become red', texts: ['краснеть', 'алеть'] },
+      { label: 'blush', texts: ['краснеть'] },
     ])
-    expect(mergeFreeDictEntry(entry, [], [noun])).toEqual([
+    expect(mergeFreeDictEntry(entry, [], [])).toEqual([
       {
         kind: 'new-entry',
         entry: {
           ...entry,
-          senses: [{ label: 'become red', translations: [{ text: 'краснеть', textNorm: 'краснеть' }] }],
+          senses: [
+            {
+              label: 'become red',
+              translations: [
+                { text: 'краснеть', textNorm: 'краснеть' },
+                { text: 'алеть', textNorm: 'алеть' },
+              ],
+            },
+          ],
         },
       },
     ])
-    expect(mergeFreeDictEntry(fd('verb', [{ label: 'tint', texts: ['цвет'] }]), [], [noun])).toEqual([])
   })
 })

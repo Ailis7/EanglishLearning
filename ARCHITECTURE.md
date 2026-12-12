@@ -142,7 +142,8 @@ Tests use the importer with small fixture files.
 
 FreeDict merge (DATABASE.md §2): a FreeDict sense goes to the Kaikki sense whose translations carry the same table
 label, else to the definition matched by words (as for Kaikki labels), else it becomes a translation-only sense.
-Translations that Kaikki already has anywhere for the headword (any part of speech, parentheses ignored) are not added:
+A FreeDict entry whose headword Kaikki has only under another part of speech is skipped; one whose headword Kaikki
+lacks becomes a new entry. Translations that Kaikki already has anywhere for the headword (any part of speech, parentheses ignored) are not added:
 WikDict repeats a headword's general translation under unrelated senses (`color` → цвет under "become red"), so a
 per-sense check would add noise. Kaikki Russian: inflection-table cells become `inflection` links (old-orthography and
 multi-word cells skipped), head-line perfective/imperfective partners become `aspect_pair` links, form-of senses of

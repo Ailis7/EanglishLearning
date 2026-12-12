@@ -51,10 +51,18 @@ export function mergeFreeDictEntry(
   // already places the ones it has.
   const known = new Set(sameHeadword.flatMap((e) => e.senses.flatMap((s) => [...s.keys])))
   if (candidates.length === 0) {
+    // Kaikki has the headword under another part of speech: WikDict's part of speech is then usually wrong
+    // (`distant` as a noun, `embedded` as a verb), so no second entry is created.
+    if (sameHeadword.length > 0) return []
     const senses = fd.senses
       .map((s) => ({
         ...s,
-        translations: s.translations.filter((t) => !known.has(translationDedupKey(t.text))),
+        translations: s.translations.filter((t) => {
+          const key = translationDedupKey(t.text)
+          if (known.has(key)) return false
+          known.add(key)
+          return true
+        }),
       }))
       .filter((s) => s.translations.length > 0)
     return senses.length === 0 ? [] : [{ kind: 'new-entry', entry: { ...fd, senses } }]

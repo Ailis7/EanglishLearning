@@ -1,7 +1,7 @@
 import { normalizeKey } from '@el/core'
 
 // Kaikki (Wiktextract) Russian dictionary, used only for Russian form → lemma links and verb aspect pairs
-// (ADR-0004, D7, BR-EVAL-05) and for the Russian real-word lexicon (BR-EVAL-07). Pure: no I/O.
+// (ADR-0004, D7, BR-EVAL-05) and for the Russian real-word lexicon (BR-EVAL-07: all lemmas and forms). Pure: no I/O.
 
 interface KaikkiRuForm {
   form?: string
@@ -30,8 +30,6 @@ export interface RuFormOut {
 export interface RuEntryOut {
   /** Normalized lemma, or null when the line is not a usable Russian entry. */
   lemmaNorm: string | null
-  /** Whether the lemma belongs to the real-word lexicon (BR-EVAL-07 filter). */
-  inLexicon: boolean
   forms: RuFormOut[]
 }
 
@@ -47,7 +45,7 @@ const SKIP_POS = new Set([
   'punct',
   'romanization',
 ])
-/** BR-EVAL-07: words that only have senses with these tags are not in the lexicon. */
+/** BR-EVAL-07 exclusion tags for the English lexicon (the Russian lexicon has no exclusions). */
 export const LEXICON_EXCLUDED_TAGS = [
   'misspelling',
   'obsolete',
@@ -97,7 +95,7 @@ const norm = (s: string) => normalizeKey(s, 'ru')
 
 export function transformKaikkiRussianEntry(raw: unknown): RuEntryOut {
   const e = raw as KaikkiRuEntry
-  const empty: RuEntryOut = { lemmaNorm: null, inLexicon: false, forms: [] }
+  const empty: RuEntryOut = { lemmaNorm: null, forms: [] }
   const word = typeof e.word === 'string' ? e.word.trim() : ''
   const pos = typeof e.pos === 'string' ? e.pos : ''
   if (e.lang_code !== 'ru' || word === '' || pos === '' || SKIP_POS.has(pos)) return empty
@@ -127,21 +125,15 @@ export function transformKaikkiRussianEntry(raw: unknown): RuEntryOut {
     else if (isInflection(tags)) add(f.form, word, 'inflection', tags)
   }
 
-  let realSenses = 0
   for (const s of e.senses ?? []) {
     const tags = s.tags ?? []
     const formOf = (s.form_of ?? []).filter((x) => typeof x.word === 'string')
-    if (formOf.length > 0) {
-      if (isInflection(tags)) {
-        const formTags = tags.filter((t) => t !== 'form-of')
-        for (const fo of formOf) add(word, fo.word as string, 'inflection', formTags)
-      }
-      continue
+    if (formOf.length > 0 && isInflection(tags)) {
+      const formTags = tags.filter((t) => t !== 'form-of')
+      for (const fo of formOf) add(word, fo.word as string, 'inflection', formTags)
     }
-    if (!tags.some((t) => LEXICON_EXCLUDED_TAGS.includes(t))) realSenses++
   }
-  const inLexicon = realSenses > 0 || (e.senses ?? []).some((s) => (s.form_of ?? []).length > 0)
-  return { lemmaNorm, inLexicon, forms }
+  return { lemmaNorm, forms }
 }
 
 function isInflection(tags: string[]): boolean {

@@ -78,8 +78,9 @@ Indexes: `(sense_id)`, `(text_norm)` (reverse lookup for `alternative`), `(sourc
 FreeDict translations are merged into the Kaikki sense with the same (headword_norm, pos) and the same sense label
 (else the best-matching definition, else a new translation-only sense), skipping translations Kaikki already has for
 the headword in any part of speech (compared by `normalizeKey` with parenthesised parts removed). FreeDict headwords
-(with part of speech) without a Kaikki entry get their own entry with translation-only senses, `source_id = freedict`,
-sorted after all Kaikki entries. TEI parts of speech are mapped to Kaikki's (`n` → noun, `v` → verb, `pn` → name,
+that Kaikki does not have at all get their own entry with translation-only senses, `source_id = freedict`, sorted after
+all Kaikki entries; a headword Kaikki has only under another part of speech is skipped (WikDict's part of speech is
+then usually wrong, e.g. `distant` as a noun). TEI parts of speech are mapped to Kaikki's (`n` → noun, `v` → verb, `pn` → name,
 `phraseologicalUnit` → phrase; a phrase or an entry without POS merges into any entry with the headword). Because the importer
 always rebuilds all sources in a fixed order (ARCHITECTURE §6), cross-source links cannot go stale.
 
@@ -103,8 +104,8 @@ Real-word guard lexicons (BR-EVAL-07): `lang text CHECK in ('en','ru')`, `word_n
 Built by the importer; single words only (BR-EVAL-07 is applied per word). `en`: single-word Kaikki English headwords
 with at least one entry that is not a proper noun and has a sense without an excluded tag (misspelling, obsolete,
 archaic, dialectal, rare, abbreviation, proper-noun), plus their inflections and spelling variants unless the form is a
-misspelling or a headword that does not qualify. `ru`: Kaikki Russian lemmas with a sense without an excluded tag,
-their inflections, and every word of every Russian translation. Without Kaikki Russian the `ru` lexicon is empty.
+misspelling or a headword that does not qualify (the lemma must qualify too: no `cleams` from the obsolete `cleam`).
+`ru` (no tag exclusions, as BR-EVAL-07 says): all Kaikki Russian lemmas (modern spelling), their inflections, and every word of every Russian translation. Without Kaikki Russian the `ru` lexicon is empty.
 
 ## 3. Personal tables
 

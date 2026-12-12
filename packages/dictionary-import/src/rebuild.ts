@@ -209,7 +209,7 @@ async function prepareBuildSchema(client: pg.PoolClient): Promise<void> {
     `CREATE UNLOGGED TABLE ${BUILD}.form_raw (source_id smallint, lang text, form_norm text, lemma_norm text,
        kind text, tags text[])`,
   )
-  await client.query(`CREATE UNLOGGED TABLE ${BUILD}.ru_lemma_raw (word_norm text, in_lexicon boolean)`)
+  await client.query(`CREATE UNLOGGED TABLE ${BUILD}.ru_lemma_raw (word_norm text)`)
 }
 
 const lineReader = async (path: string) =>
@@ -564,7 +564,7 @@ async function loadKaikkiRussian(
       pool,
       `COPY ${BUILD}.form_raw (source_id, lang, form_norm, lemma_norm, kind, tags) FROM STDIN`,
     ),
-    lemma: await CopyWriter.open(pool, `COPY ${BUILD}.ru_lemma_raw (word_norm, in_lexicon) FROM STDIN`),
+    lemma: await CopyWriter.open(pool, `COPY ${BUILD}.ru_lemma_raw (word_norm) FROM STDIN`),
   }
   const all = Object.values(writers)
   let lines = 0
@@ -584,7 +584,7 @@ async function loadKaikkiRussian(
       const out = transformKaikkiRussianEntry(raw)
       if (out.lemmaNorm === null) continue
       lemmas++
-      await writers.lemma.write(copyRow([copyText(out.lemmaNorm), out.inLexicon ? 't' : 'f']))
+      await writers.lemma.write(copyRow([copyText(out.lemmaNorm)]))
       for (const f of out.forms)
         await writers.form.write(
           copyRow([sourceId, 'ru', copyText(f.formNorm), copyText(f.lemmaNorm), f.kind, copyArray(f.tags)]),
@@ -656,7 +656,7 @@ const RU_WORD = `'^[а-яё]+(-[а-яё]+)*$'`
 
 /**
  * Real-word lexicons (BR-EVAL-07), single words. EN: words of Kaikki headwords that have at least one sense without
- * an excluded tag, plus their inflections and spelling variants. RU: Kaikki Russian lemmas and forms plus every
+ * an excluded tag, plus their inflections and spelling variants. RU (no exclusions): Kaikki Russian lemmas and forms plus every
  * word of the Russian translations; without Kaikki Russian no RU lexicon is built (the Russian typo threshold is 0).
  */
 async function buildLexicons(
@@ -677,7 +677,7 @@ async function buildLexicons(
   await client.query(`CREATE INDEX tmp_en_headword ON ${BUILD}.en_headword_raw (w)`)
   // Single words only: a word of a multi-word expression is a word in its own right or not at all ("London plane").
   // Forms (inflections, spelling variants) count unless the form is a misspelling or a headword that does not qualify
-  // (`teh`, `smth`).
+  // (`teh`, `smth`); the lemma itself must qualify (no `cleams` from the obsolete `cleam`).
   await client.query(
     `INSERT INTO ${BUILD}.dictionary_lexicon (lang, word_norm)
      SELECT 'en', w FROM ${BUILD}.en_headword_raw WHERE ok
@@ -687,14 +687,15 @@ async function buildLexicons(
         AND f.form_norm ~ ${EN_WORD}
         AND NOT EXISTS (SELECT 1 FROM ${BUILD}.dictionary_form m
                          WHERE m.lang = 'en' AND m.kind = 'misspelling' AND m.form_norm = f.form_norm)
-        AND NOT EXISTS (SELECT 1 FROM ${BUILD}.en_headword_raw h WHERE h.w = f.form_norm AND NOT h.ok)`,
+        AND NOT EXISTS (SELECT 1 FROM ${BUILD}.en_headword_raw h WHERE h.w = f.form_norm AND NOT h.ok)
+        AND EXISTS (SELECT 1 FROM ${BUILD}.en_headword_raw h WHERE h.w = f.lemma_norm AND h.ok)`,
     [EN_EXCLUDED_TAGS],
   )
   if (withRussian) {
     await client.query(
       `INSERT INTO ${BUILD}.dictionary_lexicon (lang, word_norm)
        SELECT DISTINCT 'ru', w FROM (
-         SELECT word_norm AS w FROM ${BUILD}.ru_lemma_raw WHERE in_lexicon
+         SELECT word_norm AS w FROM ${BUILD}.ru_lemma_raw
          UNION ALL
          SELECT form_norm FROM ${BUILD}.dictionary_form WHERE lang = 'ru' AND kind = 'inflection'
          UNION ALL

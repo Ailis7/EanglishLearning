@@ -65,57 +65,62 @@ export async function* tarMember(
     return buf.length >= n
   }
 
-  await fill(BLOCK)
-  const isTar = buf.length >= BLOCK && headerString(buf, 257, 5) === 'ustar'
-  if (!isTar) {
-    if (buf.length > 0) yield buf
-    for (let r = await it.next(); !r.done; r = await it.next()) yield r.value
-    return
-  }
+  try {
+    await fill(BLOCK)
+    const isTar = buf.length >= BLOCK && headerString(buf, 257, 5) === 'ustar'
+    if (!isTar) {
+      if (buf.length > 0) yield buf
+      for (let r = await it.next(); !r.done; r = await it.next()) yield r.value
+      return
+    }
 
-  let longName: string | null = null
-  for (;;) {
-    if (!(await fill(BLOCK))) break
-    const header = buf.subarray(0, BLOCK)
-    buf = buf.subarray(BLOCK)
-    if (header.every((b) => b === 0)) break
-    const size = parseInt(headerString(header, 124, 12).trim() || '0', 8)
-    const type = String.fromCharCode(header[156] ?? 0)
-    const prefix = headerString(header, 345, 155)
-    let name =
-      longName ?? (prefix ? `${prefix}/${headerString(header, 0, 100)}` : headerString(header, 0, 100))
-    longName = null
-    const padded = Math.ceil(size / BLOCK) * BLOCK
+    let longName: string | null = null
+    for (;;) {
+      if (!(await fill(BLOCK))) break
+      const header = buf.subarray(0, BLOCK)
+      buf = buf.subarray(BLOCK)
+      if (header.every((b) => b === 0)) break
+      const size = parseInt(headerString(header, 124, 12).trim() || '0', 8)
+      const type = String.fromCharCode(header[156] ?? 0)
+      const prefix = headerString(header, 345, 155)
+      let name =
+        longName ?? (prefix ? `${prefix}/${headerString(header, 0, 100)}` : headerString(header, 0, 100))
+      longName = null
+      const padded = Math.ceil(size / BLOCK) * BLOCK
 
-    if (type === 'L' || type === 'x') {
-      // GNU long name or pax header: read it, use its path for the next member.
-      await fill(padded)
-      const data = Buffer.from(buf.subarray(0, size)).toString('utf8')
-      buf = buf.subarray(padded)
-      if (type === 'L') longName = data.replace(/\0+$/, '')
-      else {
-        const m = /\d+ path=([^\n]*)\n/.exec(data)
-        if (m) longName = m[1] ?? null
+      if (type === 'L' || type === 'x') {
+        // GNU long name or pax header: read it, use its path for the next member.
+        await fill(padded)
+        const data = Buffer.from(buf.subarray(0, size)).toString('utf8')
+        buf = buf.subarray(padded)
+        if (type === 'L') longName = data.replace(/\0+$/, '')
+        else {
+          const m = /\d+ path=([^\n]*)\n/.exec(data)
+          if (m) longName = m[1] ?? null
+        }
+        continue
       }
-      continue
+      name = name.replace(/^\.\//, '')
+      const regular = type === '0' || type === '\0'
+      let remaining = size
+      const take = regular && wanted(name)
+      while (remaining > 0) {
+        if (buf.length === 0 && !(await fill(1))) throw new Error('Truncated tar archive.')
+        const n = Math.min(remaining, buf.length)
+        if (take) yield buf.slice(0, n)
+        buf = buf.subarray(n)
+        remaining -= n
+      }
+      if (take) return
+      const pad = padded - size
+      await fill(pad)
+      buf = buf.subarray(pad)
     }
-    name = name.replace(/^\.\//, '')
-    const regular = type === '0' || type === '\0'
-    let remaining = size
-    const take = regular && wanted(name)
-    while (remaining > 0) {
-      if (buf.length === 0 && !(await fill(1))) throw new Error('Truncated tar archive.')
-      const n = Math.min(remaining, buf.length)
-      if (take) yield buf.slice(0, n)
-      buf = buf.subarray(n)
-      remaining -= n
-    }
-    if (take) return
-    const pad = padded - size
-    await fill(pad)
-    buf = buf.subarray(pad)
+    throw new Error('No matching file in the tar archive.')
+  } finally {
+    // Closes the file and the decoder when the member was found early or the consumer stopped.
+    await it.return?.()
   }
-  throw new Error('No matching file in the tar archive.')
 }
 
 function concat(a: Uint8Array, b: Uint8Array): Uint8Array {

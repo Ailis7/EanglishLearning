@@ -54,11 +54,12 @@ describe('Kaikki Russian forms (D7, BR-EVAL-05)', () => {
     expect(all[3]?.forms.map((f) => f.formNorm)).toEqual(['окрестности', 'окрестностях'])
   })
 
-  it('lexicon flag: pre-reform spellings and obsolete-only words are excluded', async () => {
+  it('lemmas: pre-reform spellings, affixes and other languages are skipped; obsolete words are kept', async () => {
     const all = await lines()
-    expect(all[6]).toEqual({ lemmaNorm: null, inLexicon: false, forms: [] }) // котъ
-    expect(all[7]).toMatchObject({ lemmaNorm: 'живот', inLexicon: true })
-    expect(all[8]).toMatchObject({ lemmaNorm: 'вельми', inLexicon: false })
+    expect(all[6]).toEqual({ lemmaNorm: null, forms: [] }) // котъ
+    expect(all[7]?.lemmaNorm).toBe('живот')
+    // BR-EVAL-07: the Russian lexicon has no tag exclusions.
+    expect(all[8]?.lemmaNorm).toBe('вельми')
     expect(all[9]?.lemmaNorm).toBeNull() // suffix
     expect(all[10]?.lemmaNorm).toBeNull() // German
   })

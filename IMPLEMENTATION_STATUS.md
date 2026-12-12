@@ -101,21 +101,21 @@ Verified in the development container (Node 26.15.0, PostgreSQL 18, 4 CPUs) with
       built-in tar reader) or a plain `.tei`; `--freedict default` picks the newest release and checks its SHA-512.
 - [x] Merge into Kaikki senses by translation-table label → definition words → translation-only sense; translations
       Kaikki already has for the headword are skipped (parentheses ignored); FreeDict-only headwords become entries.
-      Full data: 64,379 FreeDict entries → **5,006 translations added**, 50 new senses, 176 new headwords
+      Full data: 64,379 FreeDict entries → **4,903 translations added**, 51 new senses, 126 new headwords
       (e.g. claim: пра́во, притязание, тре́бование; march: похо́д, шествовать). Golden file marks them `[FD]`.
 - [x] Phase 2b task from the owner's review: a translation label that matches no definition becomes a translation-only
       sense with the label (`color`: колори́т under "(interest, especially in a selective area)", no longer on the
       coat-of-arms sense). `color` added to the golden samples.
 - [x] Kaikki Russian: 895,540 Russian form links (inflections incl. participles with their tags) and **11,776 aspect
       pairs** (рассмотреть ↔ рассматривать); old-orthography and multi-word cells and derived words are skipped.
-- [x] Migration `0003_dictionary_lexicon`; lexicons: **836,077 English, 947,667 Russian** words (rules in DATABASE.md).
-- [x] Full import (`pnpm dict:import:all`, all three sources): **184–204 s** (4 runs), **1,163–1,167 MB** in PostgreSQL
+- [x] Migration `0003_dictionary_lexicon`; lexicons: **758,178 English, 948,336 Russian** words (rules in DATABASE.md).
+- [x] Full import (`pnpm dict:import:all`, all three sources): **184–204 s** (5 runs), **1,158–1,167 MB** in PostgreSQL
       (entry 237 MB, sense 288 MB, translation 30 MB, form 402 MB, lexicon 156 MB) — below ~2 GB, no filter needed.
 - [x] `pnpm bench:lookup` (200 fixed queries × 3 rounds, `apps/server/bench/lookup-queries.txt`), container:
-      **p50 2.7–3.2 ms, p95 4.3–5.1 ms**, max 15–19 ms (slowest: not-found words with trigram suggestions).
-- [x] Tests: 18 new unit tests (TEI parsing with stress marks, parentheses, missing POS, entities; tar.xz reading; merge
-      rules; Russian forms: cases, aspect pair, form-of, old orthography, lexicon flag) and 8 new integration tests
-      (full pipeline on fixtures: sources, merge and dedup, new headwords, Russian links, lexicon filtering, no leftovers).
+      **p50 2.7–3.2 ms, p95 4.3–5.1 ms**, max 15–19 ms (4 runs) (slowest: not-found words with trigram suggestions).
+- [x] Tests: 19 new unit tests (TEI parsing with stress marks, parentheses, missing POS, entities; tar.xz reading; merge
+      rules; Russian forms: cases, aspect pair, form-of, old orthography, lexicon flag) and 9 new integration tests
+      (full pipeline on fixtures: sources, merge and dedup, new headwords, Russian links, lexicon filtering, no leftovers, broken FreeDict archive).
 - [ ] Owner's machine: import time, size and bench (**OPEN**).
 
 ## Pending
@@ -202,7 +202,8 @@ Consequences (no rule changes needed so far):
 | 2026-12-12 | Unmatched translation labels always become translation-only senses (owner's review of the golden file) | Owner request |
 | 2026-12-12 | FreeDict merge dedups per headword (all parts of speech), not per sense, to drop WikDict's repeated general translations | Minor (data quality; DATABASE/ARCHITECTURE updated) |
 | 2026-12-12 | FreeDict TEI read with a small tag tokenizer instead of a general streaming XML parser; `.tar.xz` read in-process with `xz-decompress` (MIT, no dependencies, WebAssembly) | Minor (dependency choice) |
-| 2026-12-12 | Lexicons hold single words only; a headword qualifies if one of its entries has a non-excluded sense | Interpretation of BR-EVAL-07 (DATABASE updated) |
+| 2026-12-12 | Lexicons hold single words only; an English headword qualifies if one of its entries has a non-excluded sense, its forms only if it qualifies; the Russian lexicon has no tag exclusions (as BR-EVAL-07 says) | Interpretation of BR-EVAL-07 (DATABASE updated) |
+| 2026-12-12 | FreeDict entries whose headword Kaikki has under another part of speech are skipped (WikDict POS errors such as `distant` as a noun) | Minor (data quality) |
 | 2026-12-12 | Russian forms: participles kept with their tags (BR-EVAL-03 filters them at evaluation); old orthography, multi-word cells and derived words (diminutives, comparatives) skipped | Minor |
 | 2026-12-12 | `pnpm dict:import:all` runs all three default sources; `--kaikki-en` stays required for single-source runs | Minor (tooling) |
 
@@ -215,6 +216,14 @@ surrogates are cleaned; new COPY tests); placeholder-only translations (`somethi
 nouns (`better` → Good); compact-only matches ranked first (`students` → Student's); form links to non-headwords or to
 longer phrases (`gray` → gray out) dropped; very long `q` returned 400 instead of 422; reused downloads changed the
 stored version. Kept as documented: `formTags` is the union over the lemma's parts of speech.
+
+## Phase 2b review (2026-12-12)
+
+Independent sub-agent review: 1 Major, 6 Minor findings, all fixed: English lexicon took forms of non-qualifying lemmas
+(`cleams` from obsolete `cleam`, 77k words); the Russian lexicon filtered by tags although BR-EVAL-07 does not; FreeDict
+POS errors created extra entries (`distant` noun); duplicate translations inside FreeDict-only entries; the tar reader
+did not close its input on early exit; `bench:lookup --rounds` without a number reported success; no failure test for a
+broken FreeDict archive (added: import fails, old dictionary and lock state intact).
 
 ## Phase 1 review (2026-12-11)
 

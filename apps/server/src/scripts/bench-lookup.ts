@@ -16,6 +16,10 @@ function percentile(sorted: number[], p: number): number {
 async function main(): Promise<number> {
   const roundsArg = process.argv.indexOf('--rounds')
   const rounds = roundsArg > 0 ? Number(process.argv[roundsArg + 1]) : 3
+  if (!Number.isInteger(rounds) || rounds < 1) {
+    console.error('Usage: pnpm bench:lookup [--rounds N]  (N = positive integer, default 3)')
+    return 1
+  }
   const queries = (await readFile(QUERIES, 'utf8'))
     .split(/\r?\n/)
     .map((l) => l.trim())
