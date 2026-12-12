@@ -96,7 +96,10 @@ export async function rebuildDictionary(pool: pg.Pool, opts: RebuildOptions): Pr
         bytes: Number(size.rows[0]?.bytes ?? 0),
       }
     } finally {
+      // Never wait forever on a lock held by a broken COPY session; a leftover schema is dropped on the next run.
+      await lockClient.query(`SET lock_timeout = '30s'`).catch(() => undefined)
       await lockClient.query(`DROP SCHEMA IF EXISTS ${BUILD} CASCADE`).catch(() => undefined)
+      await lockClient.query('RESET lock_timeout').catch(() => undefined)
       await lockClient.query('SELECT pg_advisory_unlock($1)', [IMPORT_LOCK_KEY]).catch(() => undefined)
     }
   } finally {
@@ -223,7 +226,10 @@ async function loadKaikkiEnglish(
         }
       }
     }
-    for (const w of all) await w.close()
+    // Close every writer even if one fails, then report the first failure.
+    const closed = await Promise.allSettled(all.map((w) => w.close()))
+    const failed = closed.find((r): r is PromiseRejectedResult => r.status === 'rejected')
+    if (failed) throw failed.reason
   } catch (err) {
     for (const w of all) w.abort(err as Error)
     throw err
@@ -265,6 +271,11 @@ async function finalizeForms(client: pg.PoolClient, sourceId: number): Promise<n
      )
      DELETE FROM ${BUILD}.dictionary_form d USING cand c, words wf, words wl
       WHERE d.id = c.id AND wf.w = c.form_norm AND wl.w = c.lemma_norm AND wl.n < wf.n`,
+  )
+  // Links to a lemma that is not a headword lead nowhere (lemmas filtered out, broken targets).
+  await client.query(
+    `DELETE FROM ${BUILD}.dictionary_form f
+      WHERE NOT EXISTS (SELECT 1 FROM ${BUILD}.dictionary_entry e WHERE e.headword_norm = f.lemma_norm)`,
   )
   for (const name of ['tmp_entry_norm', 'tmp_sense_entry', 'tmp_translation_sense', 'tmp_form_pair'])
     await client.query(`DROP INDEX ${BUILD}.${name}`)

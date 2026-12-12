@@ -1,5 +1,5 @@
 import { createWriteStream } from 'node:fs'
-import { mkdir, rename, stat } from 'node:fs/promises'
+import { mkdir, rename, stat, utimes } from 'node:fs/promises'
 import { basename, join, resolve } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
@@ -56,6 +56,9 @@ export async function resolveSource(
   const part = `${path}.part`
   await pipeline(body, createWriteStream(part))
   await rename(part, path)
-  const version = modified ? isoDate(new Date(modified)) : isoDate(new Date())
+  // The file keeps the server's date, so a reused download reports the same version.
+  const date = modified ? new Date(modified) : new Date()
+  if (modified) await utimes(path, date, date)
+  const version = isoDate(date)
   return { path, version, sourceUrl: location }
 }

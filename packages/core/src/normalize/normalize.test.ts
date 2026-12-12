@@ -22,6 +22,7 @@ describe('normalizeKey (BR-NORM-01)', () => {
     ['ё → е', 'Ёлка, всё', 'елка, все'],
     ['й kept', 'край', 'край'],
     ['typographic apostrophes', 'don’t ‘n’ it′s', "don't 'n' it's"],
+    ['acute accent as apostrophe', 'don\u00B4t', "don't"],
     ['dashes', 'well–known — x‐y‑z', 'well-known - x-y-z'],
     ['surrounding quotes and punctuation', '«“consider.”»', 'consider'],
     ['brackets and ellipsis', '(give up…)', 'give up'],
@@ -116,12 +117,18 @@ describe('contractions (BR-NORM-05)', () => {
     ["i'm", 'i am'],
     ["they're", 'they are'],
     ["it's", 'it is'],
+    ["what's", 'what is'],
     ["we'll", 'we will'],
     ["i've", 'i have'],
     ["she'd", 'she would'],
   ])('%s → %s', (short, long) => {
     expect(expandContractions(short)).toBe(long)
     expect(contractionVariants(short)).toEqual([short, long])
+  })
+
+  it("does not expand possessive 's", () => {
+    expect(expandContractions("john's book")).toBe("john's book")
+    expect(expandContractions("one's mind")).toBe("one's mind")
   })
 
   it('returns one variant when there is nothing to expand', () => {

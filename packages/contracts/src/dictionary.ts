@@ -4,7 +4,8 @@ import { z } from 'zod'
 
 /** `sentenceStart`: the selection begins a sentence (proper-noun ranking, BR-DICT-03 step 1). */
 export const lookupQuerySchema = z.object({
-  q: z.string().min(1).max(1000),
+  // Length is checked by the lookup itself (422 SELECTION_TOO_LONG, BR-DICT-02).
+  q: z.string().min(1),
   sentenceStart: z
     .enum(['true', 'false'])
     .optional()

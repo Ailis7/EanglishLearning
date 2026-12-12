@@ -70,14 +70,14 @@ Verified in the development container (Node 26.15.0, PostgreSQL 18) with fixture
 - [x] `core/normalize`: `normalizeKey`, `compactKey`, `normalizeAnswer` (homoglyphs, numbers), contractions, leading
       `to`/article rule (BR-NORM-01..06); `core/translations`: `expandTranslation` (BR-TRANS-01/02);
       `core/lookup`: query preparation, possessives, phrase-lemma candidates (cap 64), proper-noun ranking, user-word
-      keys (BR-DICT-02..04). 110 unit tests; core coverage ≥ 97 % lines.
+      keys (BR-DICT-02..04). 115 unit tests; core coverage ≥ 97 % lines.
 - [x] Migration `0002_dictionary`: `dictionary_source`, `dictionary_entry`, `dictionary_sense`, `dictionary_translation`,
       `dictionary_form` (`dictionary_lexicon` moves to Phase 2b, where it is filled).
 - [x] Streaming importer `pnpm dict:import --kaikki-en <file|url|default> [--refresh]` (gzip detected, COPY into a
       build schema, keys/indexes recreated from the catalog, swap with `SET SCHEMA`, advisory lock).
 - [x] API: `GET /api/dictionary/lookup`, `/suggest`, `/sources`; `/api/health` reports `dictionary.imported`.
 - [x] About page lists sources with licence and attribution; developer page `/dev/lookup`.
-- [x] Integration tests (27 new): importer on a hand-written fixture (form-of, alt-of, misspelling, abbreviation,
+- [x] Integration tests (34 new): importer on a hand-written fixture (form-of, alt-of, misspelling, abbreviation,
       multi-POS, multi-sense, translation labels, other language, affix, invalid JSON, rebuild keeps personal tables,
       failed import keeps the old dictionary), lookup (exact, compact, lemma, variant, misspelling, phrase lemma,
       possessive, proper-noun ranking, not found + suggestions, too long → 422, empty → 400, not imported → 503).
@@ -85,8 +85,8 @@ Verified in the development container (Node 26.15.0, PostgreSQL 18) with fixture
       claim (noun + verb), struggle, overwhelming (adj + form of overwhelm), considered (adj + lemma), claims,
       colour → color, give up, gave up → give up, look forward to, take into account, by the way, recieve → receive,
       March. Reviewed by the developer; **owner review of the file pending**.
-- [x] Full import measured (Kaikki English of 2026-10-30, 0.53 GB gzip / 1,499,161 lines): **83–98 s** (5 runs),
-      834,176 entries, 1,122,979 senses, 140,447 Russian translations, 722,805 form links, **753 MB** in PostgreSQL
+- [x] Full import measured (Kaikki English of 2026-10-30, 0.53 GB gzip / 1,499,161 lines): **83–98 s** (6 runs),
+      834,176 entries, 1,122,979 senses, 140,447 Russian translations, 632,752 form links, **740 MB** in PostgreSQL
       (below the ~2 GB threshold, so no filter fallback is needed). Lookup on the full data (20 sample queries ×3,
       container): p50 3 ms, p95 6 ms. Suggest: 1–5 ms for 4+ characters, 40–70 ms for 1–2 characters.
       To be re-measured on the owner's machine in Phase 2b.
@@ -101,6 +101,10 @@ Phases 2b–8 as in `IMPLEMENTATION_PLAN.md`.
   Russian on-device availability unconfirmed; Edge cloud recognition had outages in 2026 (spike in Phase 1).
 - Wiktionary translation gaps (e.g. `consider` lacks думать/полагать) — mitigated by editable translations and D9.
 - Kaikki English: measured in Phase 2a (above); full import with FreeDict and Kaikki Russian to be measured in Phase 2b.
+- Wiktionary data noise visible in lookups: some form links from `forms`/`alt_of` are odd (`better` → also
+  `well`/`we'll`, `teh` → also `sarcastic`, `lay` → `lig`); some translation labels match the wrong definition
+  (`color`: coat-of-arms sense gets колорит). Harmless for lookup (extra groups after the right one); a data-quality
+  pass can follow in Phase 2b.
 - Kaikki attaches Russian translations to short sense labels, not to senses; the importer matches labels to
   definitions by shared words. Unmatched labels become translation-only senses (shown with the label as a hint).
 - ts-fsrs 6.0 (Oct 2026) is a new major version; FSRS-7 is its default, we pin FSRS-6.
@@ -162,6 +166,16 @@ Consequences (no rule changes needed so far):
 | 2026-12-12 | Latin-script qualifiers in Russian translation cells are cut (`сдать pf trans.` → `сдать`) | Minor (data quality) |
 | 2026-12-12 | `userWord` in the lookup response stays `null` until the vocabulary table exists (Phase 3); the compact keys for it are already computed | Plan detail |
 | 2026-12-12 | `dictionary_lexicon` table created in Phase 2b together with its data | Plan detail |
+
+## Phase 2a review (2026-12-12)
+
+Independent sub-agent review: 2 Major, 8 Minor findings. Fixed: a failing COPY could hang the import while holding the
+lock (writers now close with `allSettled`, abort is idempotent, cleanup has a lock timeout; NUL characters and lone
+surrogates are cleaned; new COPY tests); placeholder-only translations (`something`, `что-либо`) expanded to nothing;
+`´` as apostrophe; possessive placeholders (`sb's`) and possessive `'s` expanded as "is"; lemma groups showed proper
+nouns (`better` → Good); compact-only matches ranked first (`students` → Student's); form links to non-headwords or to
+longer phrases (`gray` → gray out) dropped; very long `q` returned 400 instead of 422; reused downloads changed the
+stored version. Kept as documented: `formTags` is the union over the lemma's parts of speech.
 
 ## Phase 1 review (2026-12-11)
 

@@ -114,6 +114,9 @@ export function transformKaikkiEntry(raw: unknown): { entry: EntryOut | null; fo
     const lemmaNorm = norm(lemmaText)
     if (formNorm === '' || lemmaNorm === '' || formNorm === lemmaNorm) return
     if (formText.length > MAX_HEADWORD_CHARS || !LATIN.test(formNorm)) return
+    // A lemma longer than its form is not its lemma ("gray" is not a form of "gray out"; gloss fragments such as
+    // "for humorous" parsed as targets).
+    if (lemmaNorm.split(' ').length > formNorm.split(' ').length) return
     forms.push({ formNorm, lemmaNorm, kind, tags })
   }
 

@@ -113,6 +113,19 @@ describe('GET /api/dictionary/lookup (BR-DICT-03)', () => {
     expect(await summary('well known')).toEqual(['exact:well-known:adj'])
   })
 
+  it('compact-only matches rank after headword and lemma matches', async () => {
+    expect(await summary('students')).toEqual(['lemma:student:noun', "exact:Student's:adj"])
+  })
+
+  it('lemma matches drop capitalized headwords when a lower-case one exists', async () => {
+    expect(await summary('better')).toEqual(['lemma:good:adj'])
+  })
+
+  it('a query over 80 characters → 422 even when very long', async () => {
+    const res = await lookup('a'.repeat(2000))
+    expect(res.statusCode).toBe(422)
+  })
+
   it('possessive is also tried without it', async () => {
     expect(await summary("teacher's")).toEqual(['exact:teacher:noun'])
     expect(await summary('teachers’')).toEqual([])

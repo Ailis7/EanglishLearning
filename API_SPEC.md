@@ -65,7 +65,9 @@ for proper-noun ranking (BR-DICT-03 step 1: `March` inside a sentence ranks the 
 }
 ```
 `matchType`: `exact` | `lemma` (inflected form) | `variant` (spelling variant or misspelling; `formTags` then contains
-`misspelling`) | `phrase_lemma`. `formTags`: grammatical tags of the selected form for `lemma`/`variant` matches.
+`misspelling`) | `phrase_lemma`. `formTags`: grammatical tags of the selected form for `lemma`/`variant` matches (union over the lemma's parts of
+speech, e.g. `claims` → plural + third-person singular). Matches by compact key only follow headword and lemma matches;
+lemma matches skip capitalized headwords when a lower-case one exists (`better` → good, not the name Good).
 A sense with `gloss: null` is a **translation-only sense**: the translation table's sense label did not match any
 definition; `hint` carries that label. `suggestions` (when `matches` is empty): up to 5 `[{ headword, similarity }]`.
 `userWord` per BR-DICT-04 (matched by compact key, includes custom words not in the dictionary), else `null`

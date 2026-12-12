@@ -41,17 +41,21 @@ export async function lookup(
 
   // Step 1: exact (normalized or compact headword).
   const exact = await findEntriesByKeys(db, prepared.keys, prepared.compacts)
-  const ranked = rankExactGroups(groupByHeadword(exact), {
-    capitalized: prepared.capitalized,
-    sentenceStart: opts.sentenceStart,
-  })
-  for (const g of ranked) groups.push({ headword: g.headword, matchType: 'exact', rows: g.rows })
+  const rankOpts = { capitalized: prepared.capitalized, sentenceStart: opts.sentenceStart }
+  // Matches by compact key only rank after headword and lemma matches ("students" → student before "Student's").
+  const byNorm = exact.filter((e) => prepared.keys.includes(e.headwordNorm))
+  const byCompactOnly = exact.filter((e) => !prepared.keys.includes(e.headwordNorm))
+  for (const g of rankExactGroups(groupByHeadword(byNorm), rankOpts))
+    groups.push({ headword: g.headword, matchType: 'exact', rows: g.rows })
 
   // Step 2: the query as an inflected form or spelling variant; the form's own entry stays first.
   const forms = await findForms(db, 'en', prepared.keys)
   const shown = new Set(exact.map((e) => e.headwordNorm))
   const lemmaGroups = await lemmaMatches(db, forms, shown)
   groups.push(...lemmaGroups)
+  // Headwords equal only by compact key (well known = well-known) follow; they still count as exact matches.
+  for (const g of rankExactGroups(groupByHeadword(byCompactOnly), rankOpts))
+    groups.push({ headword: g.headword, matchType: 'exact', rows: g.rows })
 
   // Step 3: phrase lemma, only when nothing matched so far.
   if (groups.length === 0 && prepared.tokens.length > 1) {
@@ -113,8 +117,13 @@ async function lemmaMatches(db: Queryable, forms: FormRow[], shown: Set<string>)
   const out: { headword: string; matchType: MatchType; formTags: string[]; rows: EntryRow[] }[] = []
   for (const [lemma, info] of byLemma) {
     const lemmaRows = rows.filter((r) => r.headwordNorm === lemma)
-    // Prefer lower-case headwords for lemmas (a form of "march" is not the month).
-    for (const g of rankExactGroups(groupByHeadword(lemmaRows), { capitalized: false, sentenceStart: false }))
+    // A form of "good" is not the name "Good": capitalized headwords are dropped when a lower-case one exists.
+    const lemmaGroups = groupByHeadword(lemmaRows)
+    const lower = lemmaGroups.filter((g) => !/^\p{Lu}/u.test(g.headword))
+    for (const g of rankExactGroups(lower.length > 0 ? lower : lemmaGroups, {
+      capitalized: false,
+      sentenceStart: false,
+    }))
       out.push({
         headword: g.headword,
         matchType: info.matchType,

@@ -44,7 +44,8 @@ function stripMarks(text: string): string {
 
 /** BR-NORM-01: identity and lookup key. `lang` is accepted for symmetry; Latin/Cyrillic are detected per letter. */
 export function normalizeKey(text: string, _lang: Lang = 'en'): string {
-  let s = text.replace(INVISIBLE, '').replace(NBSP, ' ')
+  // Apostrophes are mapped before NFKC, which would decompose ´ into a space and a combining accent.
+  let s = text.replace(INVISIBLE, '').replace(NBSP, ' ').replace(APOSTROPHES, "'")
   s = s.normalize('NFKC').toLowerCase()
   s = stripMarks(s)
   s = s.replace(APOSTROPHES, "'").replace(DASHES, '-')
@@ -214,7 +215,8 @@ const CONTRACTIONS: [RegExp, string][] = [
   [/n't\b/g, ' not'],
   [/'m\b/g, ' am'],
   [/'re\b/g, ' are'],
-  [/'s\b/g, ' is'],
+  // 's is only expanded after words where it means "is" (not possessives such as one's or John's).
+  [/\b(it|he|she|that|what|there|here|who|where|how)'s\b/g, '$1 is'],
   [/'ll\b/g, ' will'],
   [/'ve\b/g, ' have'],
   [/'d\b/g, ' would'],

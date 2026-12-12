@@ -44,7 +44,8 @@ export function expandParentheses(text: string): string[] {
 const RU_PLACEHOLDER =
   /(?:^|\s)(?:кто|что|кого|чего|кому|чему|кем|чем|ком)-(?:л\.?|либо|нибудь)(?=\s|$|[.,;:])/gu
 const EN_PLACEHOLDER = /\b(?:sb|sth|someone|something)\b/g
-const ONES = /\bone's\b/
+// Possessive placeholders stand for any possessive pronoun (BR-TRANS-01: one's).
+const ONES = /\b(?:one|someone|somebody|sb)'s\b/g
 const POSSESSIVES = ['my', 'your', 'his', 'her', 'its', 'our', 'their']
 
 const RU_PREPOSITIONS = new Set([
@@ -94,14 +95,24 @@ function expandPlaceholders(text: string, lang: Lang): string[] {
   const key = normalizeKey(text, lang)
   if (lang === 'ru') {
     const stripped = key.replace(RU_PLACEHOLDER, ' ').trim()
+    // A translation that is only a placeholder ("что-либо") is a word in its own right.
+    if (stripped === '') return [key]
     return withTrailingPreposition(stripped, stripped !== key, RU_PREPOSITIONS)
   }
   const variants: string[] = []
-  const bases = ONES.test(key)
-    ? [key.replace(ONES, ' '), ...POSSESSIVES.map((p) => key.replace(ONES, p)), key]
+  const bases = /\b(?:one|someone|somebody|sb)'s\b/.test(key)
+    ? [
+        key.replace(ONES, ' '),
+        ...POSSESSIVES.map((p) => key.replace(ONES, p)),
+        key.replace(/\b(?:someone|somebody|sb)'s\b/g, "one's"),
+      ]
     : [key]
   for (const base of bases) {
     const stripped = base.replace(EN_PLACEHOLDER, ' ').replace(/\s+/g, ' ').trim()
+    if (stripped === '') {
+      variants.push(base)
+      continue
+    }
     variants.push(...withTrailingPreposition(stripped, stripped !== base, EN_PREPOSITIONS))
   }
   return variants

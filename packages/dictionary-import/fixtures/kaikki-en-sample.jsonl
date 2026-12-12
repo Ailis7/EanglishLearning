@@ -20,6 +20,13 @@
 {"word": "by the way", "pos": "phrase", "lang_code": "en", "senses": [{"glosses": ["Incidentally."]}], "translations": [{"lang": "Russian", "code": "ru", "lang_code": "ru", "sense": "incidentally", "word": "кста́ти"}]}
 {"word": "cleem", "pos": "verb", "lang_code": "en", "forms": [{"form": "claim", "tags": ["alternative"]}], "senses": [{"glosses": ["A rare dialect word."]}]}
 {"word": "weigh", "pos": "verb", "lang_code": "en", "senses": [{"glosses": ["To measure the weight of."], "translations": [{"lang": "Russian", "code": "ru", "lang_code": "ru", "sense": "consider carefully", "word": "обду́мывать"}, {"lang": "Russian", "code": "ru", "lang_code": "ru", "sense": "qqq unrelated", "word": "ве́сить"}]}, {"glosses": ["To consider carefully."]}]}
+{"word": "student", "pos": "noun", "lang_code": "en", "forms": [{"form": "students", "tags": ["plural"]}], "senses": [{"glosses": ["A person who studies."]}], "translations": [{"lang": "Russian", "code": "ru", "lang_code": "ru", "sense": "", "word": "студе́нт"}]}
+{"word": "Student's", "pos": "adj", "lang_code": "en", "senses": [{"glosses": ["A made-up proper adjective."]}]}
+{"word": "good", "pos": "adj", "lang_code": "en", "forms": [{"form": "better", "tags": ["comparative"]}], "senses": [{"glosses": ["Of high quality."]}], "translations": [{"lang": "Russian", "code": "ru", "lang_code": "ru", "sense": "", "word": "хоро́ший"}]}
+{"word": "Good", "pos": "name", "lang_code": "en", "forms": [{"form": "better", "tags": ["comparative"]}], "senses": [{"glosses": ["A surname."]}]}
+{"word": "teh", "pos": "article", "lang_code": "en", "senses": [{"glosses": ["Misspelling of the, for humorous effect."], "tags": ["alt-of", "misspelling"], "alt_of": [{"word": "the"}, {"word": "for humorous"}]}]}
+{"word": "gray", "pos": "adj", "lang_code": "en", "forms": [{"form": "grayer", "tags": ["comparative"]}], "senses": [{"glosses": ["Having a color between black and white."]}, {"glosses": ["present of gray out"], "tags": ["form-of"], "form_of": [{"word": "gray out"}]}]}
+{"word": "surrounding", "pos": "noun", "lang_code": "en", "senses": [{"glosses": ["An encircling."]}]}
 {"word": "-ness", "pos": "suffix", "lang_code": "en", "senses": [{"glosses": ["Forms nouns."]}]}
 {"word": "Haus", "pos": "noun", "lang_code": "de", "senses": [{"glosses": ["house"]}]}
 {"word": "nogloss", "pos": "noun", "lang_code": "en", "senses": [{"tags": ["no-gloss"]}]}

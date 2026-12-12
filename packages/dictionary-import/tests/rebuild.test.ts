@@ -22,7 +22,7 @@ const q = async <T extends object>(sql: string, params: unknown[] = []) =>
 describe('Kaikki English import (ARCHITECTURE §6)', () => {
   it('imports entries, senses, translations and form links from a fixture', async () => {
     const stats = await rebuildDictionary(db.pool, { kaikkiEn: source })
-    expect(stats).toMatchObject({ lines: 28, entries: 20 })
+    expect(stats).toMatchObject({ lines: 35, entries: 26 })
     expect(stats.bytes).toBeGreaterThan(0)
 
     const [src] = await q<{ code: string; version: string }>('SELECT code, version FROM dictionary_source')
@@ -118,7 +118,7 @@ describe('Kaikki English import (ARCHITECTURE §6)', () => {
   it('stores form links: inflections, form-of, misspellings and one-way spelling variants', async () => {
     const forms = await q<{ form_norm: string; lemma_norm: string; kind: string; tags: string[] }>(
       `SELECT form_norm, lemma_norm, kind, tags FROM dictionary_form
-        WHERE form_norm IN ('considered', 'claims', 'claim', 'recieve', 'colour', 'color', 'surroundings', 'usage notes',
+        WHERE form_norm IN ('considered', 'claims', 'claim', 'teh', 'gray', 'recieve', 'colour', 'color', 'surroundings', 'usage notes',
                             'more considered')
         ORDER BY form_norm, lemma_norm, kind`,
     )
@@ -129,6 +129,7 @@ describe('Kaikki English import (ARCHITECTURE §6)', () => {
         kind: 'inflection',
         tags: ['plural', 'present', 'singular', 'third-person'],
       },
+      // teh → the / "for humorous" and gray → gray out were dropped (lemma not a headword, or longer than the form).
       // claim → cleem (a rare word listing claim as its alternative) and color → colour were dropped: a variant link
       // must point to the headword with more translations.: colour has fewer translations than color.
       { form_norm: 'colour', lemma_norm: 'color', kind: 'spelling_variant', tags: ['Commonwealth'] },

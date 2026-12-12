@@ -63,6 +63,22 @@ describe('expandTranslation (BR-TRANS-01/02)', () => {
     expect(v).toContain("make up one's mind")
   })
 
+  it("possessive placeholders work like one's and leave no stray s", () => {
+    const v = expandTranslation("get on sb's nerves", 'en')
+    expect(v).toContain('get on nerves')
+    expect(v).toContain('get on my nerves')
+    expect(v).toContain("get on one's nerves")
+    expect(v.some((x) => / s /.test(x))).toBe(false)
+    expect(expandTranslation("make up one's mind", 'en')).not.toContain('make up one is mind')
+  })
+
+  it('a translation that is only a placeholder keeps its text', () => {
+    expect(expandTranslation('something', 'en')).toEqual(['something'])
+    expect(expandTranslation('someone', 'en')).toEqual(['someone'])
+    expect(expandTranslation('что-либо', 'ru')).toEqual(['что либо'])
+    expect(expandTranslation('кто-нибудь', 'ru')).toEqual(['кто нибудь'])
+  })
+
   it('adds contraction expansions for English', () => {
     expect(expandTranslation("don't mention it", 'en')).toEqual(["don't mention it", 'do not mention it'])
   })
