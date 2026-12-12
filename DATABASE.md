@@ -156,7 +156,7 @@ Index `(pdf_fingerprint)`.
 | selected_text | text | original form |
 | context_sentence | text `CHECK (char_length(context_sentence) ≤ 300)` | |
 | context_hash | uuid | `md5(normalized sentence)::uuid` |
-| selection_start, selection_end | int | `CHECK (0 ≤ selection_start AND selection_start < selection_end AND selection_end ≤ char_length(context_sentence))` |
+| selection_start, selection_end | int | UTF-16 code units (BR-NORM-08); `CHECK (0 ≤ selection_start AND selection_start < selection_end)`; the upper bound (≤ sentence length) is checked by the API, because `char_length` counts code points |
 | created_at | timestamptz | |
 
 Constraints: `UNIQUE (user_word_id, pdf_fingerprint, page_number, context_hash)` (BR-OCC-02);
@@ -190,7 +190,7 @@ Two cards per word are created in one transaction (BR-VOC-09), verified by a rep
 |---|---|---|
 | id | integer PK | |
 | card_id | FK → card ON DELETE CASCADE | |
-| attempt_id | integer NULL UNIQUE, FK → attempt ON DELETE NO ACTION | the main-round attempt; null for resets |
+| attempt_id | integer NULL UNIQUE, FK → attempt ON DELETE NO ACTION | the main-round attempt; null for resets. The FK is added with the `attempt` table (Phase 5) |
 | rating | smallint CHECK in (0,1,2,3) | 0 = Manual (reset), 1 Again, 2 Hard, 3 Good |
 | review_time | timestamptz | |
 | pre_state, pre_schedule_status, pre_due_at, pre_stability, pre_difficulty, pre_scheduled_days, pre_learning_step, pre_reps, pre_lapses | same types as `card` | pre-review snapshot |

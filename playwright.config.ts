@@ -25,6 +25,7 @@ projects.push({ name: 'edge', use: { ...devices['Desktop Edge'], channel: 'msedg
 
 export default defineConfig({
   testDir: './e2e',
+  globalSetup: './tools/test/e2e-global-setup.ts',
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],

@@ -22,3 +22,33 @@ export {
   type LookupPreparation,
   type PreparedLookup,
 } from './lookup/lookup.js'
+export {
+  FSRS_MODEL,
+  WELL_LEARNED_MIN_RETRIEVABILITY,
+  WELL_LEARNED_STABILITY_DAYS,
+  clampToLastReview,
+  createScheduler,
+  forgetCard,
+  learningState,
+  newCard,
+  retrievability,
+  type CardFields,
+  type Scheduler,
+} from './scheduling/scheduling.js'
+export {
+  MAX_TRANSLATION_CHARS,
+  MAX_WORD_CHARS,
+  MAX_WORD_WORDS,
+  SNAPSHOT_PER_SENSE,
+  deriveLifecycle,
+  filterAndSortWords,
+  matchesSearch,
+  prepareTranslationText,
+  prepareWordText,
+  snapshotTranslations,
+  type ListableWord,
+  type PreparedWordText,
+  type SnapshotEntry,
+  type SnapshotTranslation,
+  type WordListQuery,
+} from './vocabulary/vocabulary.js'

@@ -1,3 +1,4 @@
+import { createScheduler } from '@el/core'
 import { createDb, runMigrations } from '@el/db'
 import { buildApp } from './app.js'
 import { systemClock, TestClock } from './clock.js'
@@ -20,7 +21,13 @@ try {
   process.exit(1)
 }
 
-const app = await buildApp({ config, db, clock: config.env === 'test' ? new TestClock() : systemClock })
+const app = await buildApp({
+  config,
+  db,
+  clock: config.env === 'test' ? new TestClock() : systemClock,
+  // AGENTS.md §7: FSRS fuzz is off in tests (e2e runs the compiled server with NODE_ENV=test).
+  scheduler: await createScheduler({ enableFuzz: config.env !== 'test' }),
+})
 
 const shutdown = async () => {
   await app.close()

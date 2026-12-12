@@ -13,7 +13,7 @@ import {
 } from '@el/db'
 import { ApiError } from '../problem.js'
 
-/** Finds the personal word for BR-DICT-04. Returns null until the vocabulary exists (Phase 3). */
+/** Finds the personal word for BR-DICT-04 (the vocabulary service provides it; scripts use `noUserWords`). */
 export type UserWordFinder = (compactKeys: string[]) => Promise<LookupResponse['userWord']>
 export const noUserWords: UserWordFinder = async () => null
 

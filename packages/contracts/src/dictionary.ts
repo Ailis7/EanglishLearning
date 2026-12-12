@@ -61,7 +61,7 @@ export const lookupResponseSchema = z.object({
   query: z.string(),
   matches: z.array(lookupMatchSchema),
   suggestions: z.array(z.object({ headword: z.string(), similarity: z.number() })),
-  /** BR-DICT-04; always null until the personal vocabulary exists (Phase 3). */
+  /** BR-DICT-04: the saved word matched by compact key, else null. */
   userWord: lookupUserWordSchema.nullable(),
 })
 export type LookupResponse = z.infer<typeof lookupResponseSchema>

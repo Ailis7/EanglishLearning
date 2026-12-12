@@ -29,6 +29,20 @@
       "when": 1797067690430,
       "tag": "0003_dictionary_lexicon",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797073904030,
+      "tag": "0004_vocabulary",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797073904636,
+      "tag": "0005_vocabulary_constraints",
+      "breakpoints": true
     }
   ]
 }

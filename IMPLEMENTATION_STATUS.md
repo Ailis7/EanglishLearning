@@ -4,7 +4,9 @@ _Last updated: 2026-12-12_
 
 ## Current phase
 
-**Phase 2b — FreeDict merge, Kaikki Russian forms, lexicons, performance: done (2026-12-12).** Owner's machine:
+**Phase 3 — Personal vocabulary: implemented and verified in the container (2026-12-12); waiting for the owner's
+check on his machine.** Next: Phase 4 (PDF reader).
+Phase 2b — FreeDict merge, Kaikki Russian forms, lexicons, performance: done (2026-12-12). Owner's machine:
 `pnpm bench:lookup` OK (p95 below 150 ms, slowest query 15.2 ms); the changed golden file was approved by the owner.
 Next: Phase 3 (personal vocabulary).
 Phase 2a — Normalization, dictionary schema, Kaikki English import, lookup: done (2026-12-12).
@@ -119,9 +121,35 @@ Verified in the development container (Node 26.15.0, PostgreSQL 18, 4 CPUs) with
 - [x] Owner's machine (2026-12-12): `pnpm dict:import:all` completed, `pnpm bench:lookup` OK (slowest query 15.2 ms).
 - [x] Golden file with `[FD]` marks and `color` approved by the owner (2026-12-12).
 
+## Phase 3 progress
+
+Verified in the development container (Node 26.15.0, PostgreSQL 18, Chromium):
+
+- [x] Migrations `0004_vocabulary` (user_word, practice_translation, reading_session, word_occurrence, card, review_log)
+      and `0005_vocabulary_constraints` (deferrable ordinal constraint, composite occurrence → reading-session FK with
+      `ON DELETE SET NULL (reading_session_id)`). `review_log.attempt_id` gets its FK with the attempt table (Phase 5).
+- [x] `core/scheduling`: ts-fsrs 6.0.1 adapter (`createScheduler`, `newCard`, `forgetCard`, `retrievability`,
+      `learningState`; FSRS-6, no steps, fuzz off in tests). `core/vocabulary`: word/translation text rules, snapshot
+      (BR-VOC-04), lifecycle, in-memory list search/filter/sort.
+- [x] API `/api/words`: list (search EN/RU, lifecycle, learning, PDF fingerprint, 4 sorts, paging), add-or-reuse with
+      snapshot, two New cards and optional occurrence, detail, occurrences page, PATCH (text, suspend/re-activate), reset,
+      delete, translations (add, (de)activate, edit/delete own, reorder). Lookup now reports `userWord` (BR-DICT-04).
+- [x] Screens: Vocabulary list with search, filters, sort, Load more; Add-word dialog (autocomplete, compact preview
+      with headword switch and POS checkboxes, own translation, "Already in your vocabulary", Re-activate for suspended
+      words); Word detail (spelling edit, status, Suspend/Re-activate, Reset and Delete with confirmation, translation
+      editor, learning table per direction, contexts, dictionary view).
+- [x] Tests: unit 165 (core coverage ≥ 95 % lines; new: scheduling, snapshot, list; 8 component tests for the word list
+      and translation editor), integration 113 (29 new: snapshot scope and POS, exact headword only, needs translation,
+      sequential and concurrent duplicates, raw unique constraint, suspended re-add, occurrences incl. UTF-16 offsets,
+      suspend keeps FSRS, reset log, rename collision, cascade delete, translations, list, well-learned, lookup
+      userWord), e2e 5 (new: manual add → list → detail → edit translations → suspend → delete; word not in dictionary).
+- Deferred as planned: attempts/mistakes (`stats`, `mistakes`, `/attempts`, `sessionId`/`failedOnly` filters) and
+  BR-VOC-12 active-session effects → Phase 5; reading-session endpoints, `POST /api/words/:id/occurrences` and the
+  "From current PDF" toggle → Phase 4.
+
 ## Pending
 
-Phases 2b–8 as in `IMPLEMENTATION_PLAN.md`.
+Phases 4–8 as in `IMPLEMENTATION_PLAN.md`.
 
 ## Known issues / risks
 
@@ -207,6 +235,13 @@ Consequences (no rule changes needed so far):
 | 2026-12-12 | FreeDict entries whose headword Kaikki has under another part of speech are skipped (WikDict POS errors such as `distant` as a noun) | Minor (data quality) |
 | 2026-12-12 | Russian forms: participles kept with their tags (BR-EVAL-03 filters them at evaluation); old orthography, multi-word cells and derived words (diminutives, comparatives) skipped | Minor |
 | 2026-12-12 | `pnpm dict:import:all` runs all three default sources; `--kaikki-en` stays required for single-source runs | Minor (tooling) |
+| 2026-12-12 | Both cards are inserted with `newCard()` values in one statement (the fields do not depend on the id; the id is the fuzz seed at review time); BR-FSRS-05 wording updated | Minor (implementation order) |
+| 2026-12-12 | Occurrence offsets are UTF-16 code units of the NFC sentence; the DB checks only `start < end`, the API checks the upper bound | Minor (DATABASE, BR-NORM-08 updated) |
+| 2026-12-12 | `dictionarySelection.headword` must have the compact key of the saved `text` (400 otherwise); `pos: []` copies no translations | Minor (API_SPEC updated) |
+| 2026-12-12 | List `nextDueAt` = earliest due date of reviewed cards (null while New); search by compact key too; preview = first 3 active translations | Interpretation (API_SPEC updated) |
+| 2026-12-12 | Translation mutations, PATCH word and reset return the updated `WordDetail` | Minor (API_SPEC updated) |
+| 2026-12-12 | Component tests: Vitest project `web` (happy-dom, @vue/test-utils, @vitejs/plugin-vue) run with `pnpm test:unit` | Minor (tooling) |
+| 2026-12-12 | E2E global setup imports the fixture dictionary into the test database | Minor (tooling) |
 
 ## Phase 2a review (2026-12-12)
 
@@ -217,6 +252,16 @@ surrogates are cleaned; new COPY tests); placeholder-only translations (`somethi
 nouns (`better` → Good); compact-only matches ranked first (`students` → Student's); form links to non-headwords or to
 longer phrases (`gray` → gray out) dropped; very long `q` returned 400 instead of 422; reused downloads changed the
 stored version. Kept as documented: `formTags` is the union over the lemma's parts of speech.
+
+## Phase 3 review (2026-12-12)
+
+Independent sub-agent review: 0 Critical, 2 Major, 10 Minor. Fixed: occurrence offsets in UTF-16 vs `char_length` in
+the DB check (astral characters gave 500; NFC applied after validation) → one unit, validated after NFC, test added;
+docs updated (API_SPEC, DATABASE, BUSINESS_RULES wording, this file); BR-FSRS-05 deviation recorded; reuse of a word
+deleted concurrently → 409 instead of 500; dictionary selection must match the saved word; stale lookup responses in the
+Add dialog; Re-activate offered for suspended words (BR-VOC-02); prompt marker follows BR-PROMPT-01 (first part of
+speech); translation editor keeps the typed text on errors and the checkbox follows the server state; delete errors
+shown in the dialog; search `maxlength`; "More contexts" error handling.
 
 ## Phase 2b review (2026-12-12)
 

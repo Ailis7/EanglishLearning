@@ -1,4 +1,5 @@
-import { createDb, type DbHandle } from '@el/db'
+import { createScheduler } from '@el/core'
+import { createDb, PERSONAL_TABLES, type DbHandle } from '@el/db'
 import type { FastifyInstance } from 'fastify'
 import { buildApp } from '../src/app.js'
 import { TestClock } from '../src/clock.js'
@@ -22,7 +23,8 @@ export async function createTestApp(
   const config = { ...loadConfig({ NODE_ENV: 'test', DATABASE_URL: databaseUrl }), ...overrides }
   const db = createDb(databaseUrl)
   const clock = new TestClock()
-  const app = await buildApp({ config, db, clock }, { logger: false })
+  const scheduler = await createScheduler({ enableFuzz: false })
+  const app = await buildApp({ config, db, clock, scheduler }, { logger: false })
   setup?.(app)
   await app.ready()
   return { app, db, clock, config }
@@ -30,7 +32,7 @@ export async function createTestApp(
 
 /** Truncates personal tables between tests. */
 export async function resetDb(db: DbHandle): Promise<void> {
-  await db.pool.query('TRUNCATE app_settings')
+  await db.pool.query(`TRUNCATE ${PERSONAL_TABLES.join(', ')} RESTART IDENTITY CASCADE`)
 }
 
 /** Default headers for injected requests: an allowed Host. */

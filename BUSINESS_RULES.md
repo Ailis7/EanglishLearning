@@ -43,7 +43,8 @@ Glossary:
   the **user's answer only**, and only when the canonical target does **not** itself start with that word
   (`a few` ≠ `few`, `a little` ≠ `little`).
 - **BR-NORM-07** Display always uses the original text (with stress marks); normalization is for comparison only.
-- **BR-NORM-08** Offsets stored for occurrences refer to the stored (NFC, not NFKC-normalized) context sentence.
+- **BR-NORM-08** Offsets stored for occurrences refer to the stored (NFC, not NFKC-normalized) context sentence and are
+  JavaScript string indexes (UTF-16 code units).
 
 ## 2. Translation strings → accepted answers
 
@@ -214,8 +215,9 @@ the answer's tokens fetched by the service in one batched query (ARCHITECTURE §
 - **BR-FSRS-04** **One FSRS review per card per local day.** The scheduler is called once per session item, with the
   item's main-round result, in the same transaction as the attempt. Retry-round attempts never update FSRS. A card
   reviewed earlier the same local day is not selected again for FSRS review (BR-SEL-02).
-- **BR-FSRS-05** New card: the card row is inserted first, then `newCard({ now, cardId: card.id })` initialises its
-  FSRS fields (stability 0, difficulty 0, state New).
+- **BR-FSRS-05** New card: its FSRS fields come from `newCard({ now })` (stability 0, difficulty 0, state New, due now).
+  They do not depend on the card id, so both cards are inserted with these values in one statement; the card id is
+  passed to ts-fsrs as `cardId` (fuzz seed) at review time.
 - **BR-FSRS-06** Every review (and reset) writes a review-log row with the pre-review snapshot, rating and review time.
   Rollback is only used by "Accept my answer" (BR-EVAL-10), and only for the card's latest log row.
 - **BR-FSRS-07** FSRS runs on the backend; `now` comes from the server clock provider (overridable in tests). If

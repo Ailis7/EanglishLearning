@@ -1,3 +1,4 @@
+import { PERSONAL_TABLES } from '@el/db'
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 import type { AppDeps } from '../app.js'
@@ -18,8 +19,8 @@ export const testRoutes =
     )
 
     app.post('/api/test/reset', async (_request, reply) => {
-      // Personal tables only; grows with later phases. Dictionary data is left untouched.
-      await deps.db.pool.query('TRUNCATE app_settings')
+      // Personal tables only. Dictionary data is left untouched.
+      await deps.db.pool.query(`TRUNCATE ${PERSONAL_TABLES.join(', ')} RESTART IDENTITY CASCADE`)
       return reply.code(204).send()
     })
   }

@@ -1,3 +1,4 @@
+import type { Scheduler } from '@el/core'
 import type { DbHandle } from '@el/db'
 import Fastify, { type FastifyInstance } from 'fastify'
 import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from 'fastify-type-provider-zod'
@@ -10,11 +11,14 @@ import { dictionaryRoutes } from './routes/dictionary.js'
 import { healthRoutes } from './routes/health.js'
 import { settingsRoutes } from './routes/settings.js'
 import { testRoutes } from './routes/test.js'
+import { wordRoutes } from './routes/words.js'
 
 export interface AppDeps {
   config: AppConfig
   db: DbHandle
   clock: Clock
+  /** ts-fsrs scheduler, created once at start (ARCHITECTURE §4). */
+  scheduler: Scheduler
 }
 
 export async function buildApp(deps: AppDeps, opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
@@ -34,6 +38,7 @@ export async function buildApp(deps: AppDeps, opts: { logger?: boolean } = {}): 
   await app.register(healthRoutes(deps))
   await app.register(settingsRoutes(deps))
   await app.register(dictionaryRoutes(deps))
+  await app.register(wordRoutes(deps))
   if (deps.config.env === 'test') await app.register(testRoutes(deps))
   if (deps.config.staticDir !== null) await registerStatic(app, deps.config.staticDir)
 

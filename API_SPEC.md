@@ -72,7 +72,7 @@ A sense with `gloss: null` is a **translation-only sense**: the translation tabl
 definition (or the headword exists only in FreeDict); `hint` carries that label. Each translation has `source`
 (`kaikki-en` or `freedict-eng-rus`); FreeDict translations follow Kaikki's within a sense. `suggestions` (when `matches` is empty): up to 5 `[{ headword, similarity }]`.
 `userWord` per BR-DICT-04 (matched by compact key, includes custom words not in the dictionary), else `null`
-(always `null` until the personal vocabulary exists in Phase 3).
+(`translations`: the word's active translations in the user's order).
 Errors: `400 VALIDATION_ERROR` when `q` has no Latin letter after normalization; `422 SELECTION_TOO_LONG`;
 `503 DICTIONARY_NOT_IMPORTED`.
 
@@ -94,9 +94,13 @@ Two independent axes: **lifecycle** `active | suspended | needs_translation` (de
 
 ### GET `/api/words`
 Query: `search` (English text or Russian translations), `lifecycle`, `learning`, `pdfFingerprint`, `sessionId`
-(words of a session; `failedOnly=true` for its mistakes), `sort` (`created_desc` default, `alpha`, `due_asc`,
+(words of a session; `failedOnly=true` for its mistakes; Phase 5), `sort` (`created_desc` default, `alpha`, `due_asc`,
 `mistakes_desc`), `limit`, `offset`.
 Item: `{ id, text, lifecycle, learning, translationsPreview: string[], nextDueAt, mistakes, createdAt }`.
+`search`: substring of the English text (also by compact key, `wellknown` finds `well-known`), or, when it contains
+Cyrillic, of an active translation (stress marks and ё ignored). `translationsPreview`: the first 3 active translations.
+`nextDueAt`: the earliest due date of the word's reviewed cards, `null` while both are New (`due_asc` puts those last).
+`mistakes`: 0 until practice exists (Phase 5).
 
 ### POST `/api/words` — add or reuse
 ```json
@@ -107,10 +111,12 @@ Item: `{ id, text, lifecycle, learning, translationsPreview: string[], nextDueAt
                   "contextSentence": "She considered the offer carefully.", "selectionStart": 4, "selectionEnd": 14 } }
 ```
 - `dictionarySelection`: the headword (and optionally POS) chosen in the popup; the snapshot uses exactly that headword
-  (BR-VOC-04). `null` for words not in the dictionary.
+  (BR-VOC-04). `null` for words not in the dictionary. Its compact key must equal the compact key of `text` (else 400).
+  `pos` omitted = all parts of speech; `[]` = none (no dictionary translations are copied).
 - `translations`: optional user translations. If the word has no dictionary translations and none are given, it is saved
   as needs translation (BR-VOC-06).
 - `occurrence`: optional; the server copies fingerprint and file name from the reading session (404 if unknown).
+  `contextSentence` is NFC-normalized first; offsets are JavaScript string indexes into it (BR-NORM-08).
 - Response `201 { word: WordDetail, created: true }` or `200 { word: WordDetail, created: false, occurrenceAdded: boolean }`.
 
 ### GET `/api/words/:id` → `WordDetail`
@@ -119,26 +125,32 @@ Item: `{ id, text, lifecycle, learning, translationsPreview: string[], nextDueAt
   "translations": [ { "id": 1, "text": "рассма́тривать", "pos": "verb", "senseGloss": "think about seriously",
                       "origin": "dictionary", "isActive": true, "ordinal": 0 } ],
   "cards": [ { "direction": "ru_en", "state": "review", "dueAt": "…", "stability": 12.4, "retrievability": 0.93,
-               "reps": 4, "lapses": 1 } ],
+               "reps": 4, "lapses": 1, "lastReviewAt": "…" } ],
   "occurrences": { "items": [ { "id": 5, "fileName": "book.pdf", "pageNumber": 14, "selectedText": "considered",
                      "contextSentence": "…", "selectionStart": 4, "selectionEnd": 14, "createdAt": "…" } ], "total": 1 },
   "stats": { "attempts": 9, "mistakes": 3, "lastAttemptAt": "…" },
   "createdAt": "…", "updatedAt": "…" }
 ```
-`occurrences` holds the newest 20; more via `GET /api/words/:id/occurrences?limit&offset`.
+`occurrences` holds the newest 20; more via `GET /api/words/:id/occurrences?limit&offset` (`{ items, total }`).
+`ipa`: first IPA of the word's dictionary entry, or `null`. `retrievability` is `null` for New cards. `stats` are zeros
+until practice exists (Phase 5).
 
 ### Other word endpoints
 | Method | Path | Body | Notes |
 |---|---|---|---|
-| GET | `/api/words/:id/attempts?limit&offset` | – | `[{ createdAt, sessionId, direction, round, inputMethod, recognizedText, confirmedAnswer, outcome, overridden, fsrsRating, hintUsed }]` |
+| GET | `/api/words/:id/attempts?limit&offset` | – | Phase 5. `[{ createdAt, sessionId, direction, round, inputMethod, recognizedText, confirmedAnswer, outcome, overridden, fsrsRating, hintUsed }]` |
 | PATCH | `/api/words/:id` | `{ text?, lifecycle?: "active"\|"suspended" }` | BR-VOC-07/11/12; 409 on text collision |
 | POST | `/api/words/:id/translations` | `{ text }` | re-activates if it exists inactive; 409 if active duplicate |
 | PATCH | `/api/words/:id/translations/:tid` | `{ isActive?, text? }` | `text` only for `user` origin |
 | PUT | `/api/words/:id/translations/order` | `{ ids: number[] }` | full order, one transaction |
 | DELETE | `/api/words/:id/translations/:tid` | – | `user` origin only |
-| POST | `/api/words/:id/occurrences` | occurrence object | idempotent (BR-OCC-02) |
+| POST | `/api/words/:id/occurrences` | occurrence object | idempotent (BR-OCC-02); Phase 4 |
 | POST | `/api/words/:id/reset` | – | BR-VOC-08 |
 | DELETE | `/api/words/:id` | – | permanent → `204` |
+
+PATCH word, reset and the translation endpoints (POST, PATCH, PUT order, DELETE) return the updated `WordDetail`.
+Errors: `400` for editing or deleting a dictionary translation or an `ids` list that is not the word's full set;
+`404` for an unknown word or translation; `409 CONFLICT` for collisions.
 
 ## 6. Study sessions
 

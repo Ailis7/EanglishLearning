@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url'
+import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
@@ -8,6 +10,16 @@ export default defineConfig({
           name: 'unit',
           include: ['packages/*/src/**/*.test.ts'],
           environment: 'node',
+        },
+      },
+      {
+        // Component tests (AGENTS.md §7) for presentational components; they import Vue APIs explicitly.
+        plugins: [vue()],
+        resolve: { alias: { '~': fileURLToPath(new URL('./apps/web/app', import.meta.url)) } },
+        test: {
+          name: 'web',
+          include: ['apps/web/tests/**/*.test.ts'],
+          environment: 'happy-dom',
         },
       },
       {
