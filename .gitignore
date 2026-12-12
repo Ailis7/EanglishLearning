@@ -2,6 +2,8 @@ node_modules/
 .nuxt/
 .output/
 dist/
+# nuxi generate creates apps/web/dist as a symlink, which "dist/" does not match
+apps/web/dist
 coverage/
 .env
 data/dictionaries/

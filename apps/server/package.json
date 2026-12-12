@@ -7,7 +7,8 @@
     "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "node --env-file-if-exists=../../.env dist/main.js",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "verify:dictionary": "tsx --env-file-if-exists=../../.env src/scripts/verify-dictionary.ts"
   },
   "dependencies": {
     "@el/contracts": "workspace:*",
@@ -20,6 +21,7 @@
   },
   "devDependencies": {
     "tsx": "4.23.15",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "@el/dictionary-import": "workspace:*"
   }
 }

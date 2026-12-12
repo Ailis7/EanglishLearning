@@ -1,0 +1,153 @@
+## consider
+exact: consider
+  verb: 9 senses
+    1. To think about seriously. → рассма́тривать, рассмотре́ть, обду́мывать, обду́мать
+    3. To think about whether one will do (an action); to weigh ... → обду́мывать, обду́мать
+    4. To assign some quality to. → рассма́тривать, счита́ть
+
+## surroundings
+exact: surroundings
+  noun: 2 senses
+    1. The area surrounding someone or something, together with ... → окре́стности, окру́га, око́лица
+lemma: surrounding (plural)
+  noun: 2 senses
+
+## claim
+exact: claim
+  noun: 6 senses
+    1. A demand of ownership made for something. → прете́нзия, притяза́ния, права́
+    4. A new statement of something one believes to be the truth... → заявле́ние, объявле́ние, утвержде́ние
+    5. A demand of ownership for previously unowned land. → прете́нзия, права́
+    6. A legal demand for compensation or damages. → иск, прете́нзия, тре́бование вы́платы, реклама́ция
+  verb: 9 senses
+    1. To demand ownership of. → претендова́ть, предъявля́ть прете́нзии, заявля́ть прете́нзии, объявля́ть прете́нзии, заявля́ть о права́х
+    2. To state a new fact, typically without providing evidence... → объявля́ть, заявля́ть, утвержда́ть, тверди́ть
+    3. To demand ownership or right to use for land. → претендова́ть, предъявля́ть прете́нзии, заявля́ть прете́нзии, объявля́ть прете́нзии, заявля́ть о права́х
+    4. To demand compensation or damages through the courts. → тре́бовать вы́платы, тре́бовать компенса́ции
+
+## struggle
+exact: struggle
+  noun: 2 senses
+    2. Strife, contention, great effort. → борьба́, бой, би́тва
+  verb: 3 senses
+    1. To strive, to labour in difficulty, to fight (for or agai... → боро́ться, сража́ться, би́ться, дра́ться
+
+## overwhelming
+exact: overwhelming
+  adj: 3 senses
+    1. Overpowering, staggering, or irresistibly strong. → ошеломля́ющий, подавля́ющий
+  noun: 1 senses
+lemma: overwhelm (gerund, participle, present)
+  verb: 4 senses
+    1. To engulf, surge over and submerge. → поглоща́ть, зава́ливать
+    2. To overpower, crush. → подавля́ть, сокруша́ть, разбива́ть, переси́ливать
+    3. To overpower emotionally. → переполня́ть, захлёстывать, поглощать
+  noun: 1 senses
+
+## considered
+exact: considered
+  adj: 1 senses
+lemma: consider (participle, past)
+  verb: 9 senses
+    1. To think about seriously. → рассма́тривать, рассмотре́ть, обду́мывать, обду́мать
+    3. To think about whether one will do (an action); to weigh ... → обду́мывать, обду́мать
+    4. To assign some quality to. → рассма́тривать, счита́ть
+
+## claims
+lemma: claim (indicative, plural, present, singular, third-person)
+  noun: 6 senses
+    1. A demand of ownership made for something. → прете́нзия, притяза́ния, права́
+    4. A new statement of something one believes to be the truth... → заявле́ние, объявле́ние, утвержде́ние
+    5. A demand of ownership for previously unowned land. → прете́нзия, права́
+    6. A legal demand for compensation or damages. → иск, прете́нзия, тре́бование вы́платы, реклама́ция
+  verb: 9 senses
+    1. To demand ownership of. → претендова́ть, предъявля́ть прете́нзии, заявля́ть прете́нзии, объявля́ть прете́нзии, заявля́ть о права́х
+    2. To state a new fact, typically without providing evidence... → объявля́ть, заявля́ть, утвержда́ть, тверди́ть
+    3. To demand ownership or right to use for land. → претендова́ть, предъявля́ть прете́нзии, заявля́ть прете́нзии, объявля́ть прете́нзии, заявля́ть о права́х
+    4. To demand compensation or damages through the courts. → тре́бовать вы́платы, тре́бовать компенса́ции
+
+## colour
+exact: colour
+  noun: 1 senses
+  adj: 1 senses
+  verb: 1 senses
+variant: color (Commonwealth, Ireland)
+  noun: 25 senses
+    1. The spectral composition of visible light. → цвет, ко́лер
+    2. A particular set of visible spectral compositions, percei... → цвет
+    3. Hue as opposed to achromatic colors (black, white and gra... → насы́щенность
+    5. Any of the standard dark tinctures used in a coat of arms... → колори́т, фини́фть, цвет
+    7. Human skin tone, especially as an indicator of race or et... → цвет ко́жи
+    11. A standard or banner. → зна́мя, флаг, штанда́рт
+  adj: 1 senses
+    1. Conveying color, as opposed to shades of gray. → цветно́й
+  verb: 8 senses
+    1. To give something color. → кра́сить, покра́сить
+    3. To apply colors to the areas within the boundaries of a l... → раскра́шивать, раскра́сить
+    4. To become red through increased blood flow. → красне́ть, рде́ться
+
+## give up
+exact: give up
+  verb: 11 senses
+    1. To surrender (someone or something); to inform on (someone). → сдава́ться, сда́ться, сдава́ть, сдать, выдава́ть, вы́дать
+    2. To relinquish (something) → уступа́ть, уступи́ть
+    5. To stop or quit (an activity, etc.). → броса́ть, бро́сить, прекраща́ть, прекрати́ть
+    6. To abandon (someone or something) → броса́ть, бро́сить, оставля́ть, оста́вить
+    7. To lose hope concerning (someone or something) → оставля́ть, оста́вить
+    8. To admit defeat, capitulate; to desist for that reason. → сдава́ться, сда́ться, капитули́ровать
+  adj: 1 senses
+exact: give-up
+  noun: 1 senses
+
+## gave up
+lemma: give up (past)
+  verb: 11 senses
+    1. To surrender (someone or something); to inform on (someone). → сдава́ться, сда́ться, сдава́ть, сдать, выдава́ть, вы́дать
+    2. To relinquish (something) → уступа́ть, уступи́ть
+    5. To stop or quit (an activity, etc.). → броса́ть, бро́сить, прекраща́ть, прекрати́ть
+    6. To abandon (someone or something) → броса́ть, бро́сить, оставля́ть, оста́вить
+    7. To lose hope concerning (someone or something) → оставля́ть, оста́вить
+    8. To admit defeat, capitulate; to desist for that reason. → сдава́ться, сда́ться, капитули́ровать
+  adj: 1 senses
+
+## look forward to
+exact: look forward to
+  verb: 1 senses
+    1. To anticipate, expect, or wait for, especially with a fee... → ждать с нетерпе́нием, не мочь дожда́ться, предвкуша́ть
+
+## take into account
+exact: take into account
+  verb: 1 senses
+    1. To consider or regard; to include (as in an estimate or p... → учи́тывать, уче́сть, принима́ть в расчёт, приня́ть в расчёт, принима́ть во внима́ние, приня́ть во внима́ние, …
+
+## by the way
+exact: by the way
+  prep_phrase: 1 senses
+    1. Incidentally; used in referencing a parenthetical stateme... → кста́ти, ме́жду про́чим
+
+## recieve
+variant: receive (misspelling)
+  verb: 10 senses
+    2. To take, as something that is offered; to accept. → получа́ть, получи́ть
+    4. To act as a host for guests; to give admittance to; to pe... → принима́ть, приня́ть
+    7. To detect a signal from a transmitter. → получа́ть, получи́ть, лови́ть, пойма́ть, ула́вливать, улови́ть
+  noun: 1 senses
+
+## March
+exact: March
+  name: 8 senses
+    1. The third month of the Gregorian calendar, following Febr... → март
+exact: march
+  noun: 6 senses
+    1. A formal, rhythmic way of walking, used especially by sol... → марш
+    3. A political rally or parade. → марш
+    4. Any song in the genre of music written for marching (see ... → марш
+    5. Steady forward movement or progression. → ход, тече́ние
+  verb: 4 senses
+    1. To walk with long, regular strides, as a soldier does. → марширова́ть
+    3. To go to war; to make military advances. → марширова́ть
+  noun: 2 senses
+    1. A border region, especially one originally set up to defe... → марка
+    2. A region at a frontier governed by a marquess. → марка
+  verb: 1 senses
+  noun: 1 senses

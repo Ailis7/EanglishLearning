@@ -41,30 +41,41 @@ ISO-8601 UTC strings.
 
 ## 3. Dictionary
 
-### GET `/api/dictionary/lookup?q=<text>`
+### GET `/api/dictionary/lookup?q=<text>&sentenceStart=<bool>`
+`q`: the selection (original case). `sentenceStart` (optional, default `false`): the selection begins a sentence; used
+for proper-noun ranking (BR-DICT-03 step 1: `March` inside a sentence ranks the month first).
 ```json
 {
   "query": "considered",
   "matches": [
     { "headword": "considered", "matchType": "exact",
-      "entries": [ { "pos": "adj", "ipa": ["/kənˈsɪdəd/"],
-        "senses": [ { "gloss": "Having been carefully thought out", "tags": [], "examples": [ {"text": "…"} ],
+      "entries": [ { "pos": "adj", "ipa": ["/kənˈsɪdəd/"], "tags": [],
+        "senses": [ { "gloss": "Having been carefully thought out", "hint": null, "tags": [], "examples": [ {"text": "…"} ],
                       "translations": [] } ] } ] },
-    { "headword": "consider", "matchType": "lemma", "formTags": ["past"],
-      "entries": [ { "pos": "verb", "ipa": ["/kənˈsɪd.ə/"],
-        "senses": [ { "gloss": "To think about seriously.", "tags": ["transitive"], "examples": [],
-                      "translations": [ { "text": "рассма́тривать", "source": "kaikki-en" } ] } ] } ] }
+    { "headword": "consider", "matchType": "lemma", "formTags": ["participle", "past"],
+      "entries": [ { "pos": "verb", "ipa": ["/kənˈsɪd.ə/"], "tags": [],
+        "senses": [ { "gloss": "To think about seriously.", "hint": null, "tags": ["transitive"], "examples": [],
+                      "translations": [ { "text": "рассма́тривать", "source": "kaikki-en" } ] },
+                    { "gloss": null, "hint": "hold an opinion", "tags": [], "examples": [],
+                      "translations": [ { "text": "полага́ть", "source": "kaikki-en" } ] } ] } ] }
   ],
   "suggestions": [],
   "userWord": { "id": 12, "text": "consider", "lifecycle": "active", "learning": "learning",
                 "translations": ["рассматривать", "считать"] }
 }
 ```
-`matchType`: `exact` | `lemma` | `variant` | `phrase_lemma`. `suggestions` (when `matches` is empty): `[{ headword, similarity }]`.
-`userWord` per BR-DICT-04 (matched by compact key, includes custom words not in the dictionary), else `null`.
+`matchType`: `exact` | `lemma` (inflected form) | `variant` (spelling variant or misspelling; `formTags` then contains
+`misspelling`) | `phrase_lemma`. `formTags`: grammatical tags of the selected form for `lemma`/`variant` matches.
+A sense with `gloss: null` is a **translation-only sense**: the translation table's sense label did not match any
+definition; `hint` carries that label. `suggestions` (when `matches` is empty): up to 5 `[{ headword, similarity }]`.
+`userWord` per BR-DICT-04 (matched by compact key, includes custom words not in the dictionary), else `null`
+(always `null` until the personal vocabulary exists in Phase 3).
+Errors: `400 VALIDATION_ERROR` when `q` has no Latin letter after normalization; `422 SELECTION_TOO_LONG`;
+`503 DICTIONARY_NOT_IMPORTED`.
 
 ### GET `/api/dictionary/suggest?q=<prefix>&limit=10`
-Autocomplete for manual add: `[{ headword, pos: string[] }]`.
+Autocomplete for manual add: `[{ headword, pos: string[] }]`, headwords starting with `normalizeKey(q)`, shortest
+first. `limit` 1–20 (default 10).
 
 ## 4. Reading sessions
 

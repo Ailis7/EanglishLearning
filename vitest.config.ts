@@ -13,7 +13,7 @@ export default defineConfig({
       {
         test: {
           name: 'integration',
-          include: ['apps/server/tests/**/*.test.ts', 'packages/db/tests/**/*.test.ts'],
+          include: ['apps/server/tests/**/*.test.ts', 'packages/*/tests/**/*.test.ts'],
           environment: 'node',
           globalSetup: ['./tools/test/global-setup.ts'],
           fileParallelism: false,

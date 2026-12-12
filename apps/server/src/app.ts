@@ -6,6 +6,7 @@ import type { AppConfig } from './config.js'
 import { registerErrorHandling } from './plugins/errors.js'
 import { registerSecurity } from './plugins/security.js'
 import { registerStatic } from './plugins/static.js'
+import { dictionaryRoutes } from './routes/dictionary.js'
 import { healthRoutes } from './routes/health.js'
 import { settingsRoutes } from './routes/settings.js'
 import { testRoutes } from './routes/test.js'
@@ -32,6 +33,7 @@ export async function buildApp(deps: AppDeps, opts: { logger?: boolean } = {}): 
 
   await app.register(healthRoutes(deps))
   await app.register(settingsRoutes(deps))
+  await app.register(dictionaryRoutes(deps))
   if (deps.config.env === 'test') await app.register(testRoutes(deps))
   if (deps.config.staticDir !== null) await registerStatic(app, deps.config.staticDir)
 

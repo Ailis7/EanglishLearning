@@ -120,17 +120,26 @@ Dictionary tables are never loaded wholesale.
 
 `pnpm dict:import [--kaikki-en file|url] [--kaikki-ru file|url] [--freedict file|url]` always rebuilds the **whole**
 dictionary (it is derived data) in a fixed order: Kaikki English → FreeDict merge → Kaikki Russian forms → lexicons.
-1. Download into `data/dictionaries/` (git-ignored) or use local files; verify the published SHA-512 (FreeDict).
+1. Download into `data/dictionaries/` (git-ignored; reused on the next run unless `--refresh`) or use local files;
+   gzip input is detected and decompressed while streaming (Kaikki publishes a 0.5 GB `.jsonl.gz` of the 3.4 GB file);
+   verify the published SHA-512 (FreeDict, Phase 2b).
 2. Stream-parse (JSONL line by line; TEI with a streaming XML parser) — never load the 3.4 GB file into memory.
-3. Bulk-load (`COPY`) into `dictionary_*_staging` tables without indexes, build indexes, `ANALYZE`, then swap the
-   staging tables in with `ALTER TABLE … RENAME` in one short transaction. Lookups keep working during an import.
+3. Bulk-load (`COPY`) into copies of the dictionary tables in a separate schema `dict_build`
+   (`CREATE TABLE … (LIKE public.… INCLUDING DEFAULTS INCLUDING CONSTRAINTS)`, no keys or indexes), then recreate the
+   migrated tables' keys, indexes and foreign keys there under the same names (read from the catalog, so later
+   migrations are followed automatically), `ANALYZE`, and swap with `ALTER TABLE … SET SCHEMA` (public → `dict_old`,
+   `dict_build` → public) in one short transaction. Lookups keep working during an import; a failed import leaves the
+   current dictionary untouched. A PostgreSQL advisory lock prevents two imports at once.
 4. Record source versions, licences and attribution in `dictionary_source`.
 5. `pnpm verify:dictionary` prints golden output for the sample words (consider, surroundings, claim, struggle,
    overwhelming, considered, colour, give up, look forward to …) to compare with the stored expected file.
 Tests use `pnpm dict:import` with small fixture files.
 
 Kaikki English is filtered on import: keep `lang_code = "en"` entries with at least one gloss or Russian
-translation, plus form-of entries (stored only as form→lemma mappings). Expected DB size is to be measured in
+translation, plus form-of entries (stored only as form→lemma mappings). Also skipped: affixes, symbols and
+characters, headwords over 80 characters, misspelling and "alternative spelling of" senses (stored as form links,
+BR-DICT-06); abbreviations stay as entries. A spelling-variant link is dropped when its form is itself a headword with more
+Russian translations than the target (Wiktionary lists `color` ↔ `colour` both ways, and `claim` on the rare `cleam`). Expected DB size is to be measured in
 Phase 2 (**OPEN**: if it exceeds ~2 GB, restrict to entries with Russian translations plus their forms).
 
 ## 7. Speech architecture

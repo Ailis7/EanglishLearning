@@ -13,6 +13,8 @@
     "build": "pnpm build:packages && pnpm --filter @el/web build && pnpm --filter @el/server build",
     "start": "pnpm --filter @el/server start",
     "db:generate": "pnpm --filter @el/db generate",
+    "dict:import": "pnpm build:packages && node --env-file-if-exists=.env packages/dictionary-import/dist/cli.js",
+    "verify:dictionary": "pnpm build:packages && pnpm --filter @el/server verify:dictionary",
     "lint": "eslint .",
     "format": "prettier --write .",
     "typecheck": "pnpm -r typecheck && tsc -p tsconfig.json",

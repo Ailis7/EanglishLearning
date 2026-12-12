@@ -9,7 +9,8 @@ Two logically separate areas:
 
 Conventions:
 - Personal tables: `integer generated always as identity` PKs (single user, far below 2³¹; maps to JS numbers).
-  Dictionary tables: `bigint` identity with Drizzle `mode: 'number'`.
+  Dictionary tables: plain `bigint` keys (Drizzle `mode: 'number'`, `smallint` for `dictionary_source`) **assigned by
+  the importer** while streaming, so child rows can reference parents without a round-trip (no identity).
 - All times `timestamptz NOT NULL DEFAULT now()` unless stated nullable.
 - Enumerations as `text NOT NULL CHECK (… IN …)`; booleans `NOT NULL`.
 - `*_norm` / `*_compact` columns hold `normalizeKey()` / `compactKey()` output computed in application code (BR-NORM),
@@ -40,7 +41,7 @@ erDiagram
 ## 2. Dictionary tables (rebuilt as a whole by `dict:import`)
 
 ### dictionary_source
-`id smallint identity PK`, `code text UNIQUE` (`kaikki-en`, `freedict-eng-rus`, `kaikki-ru`), `name`, `version`,
+`id smallint PK`, `code text UNIQUE` (`kaikki-en`, `freedict-eng-rus`, `kaikki-ru`), `name`, `version`,
 `license`, `license_url`, `attribution`, `source_url` (text), `imported_at`.
 
 ### dictionary_entry
@@ -58,7 +59,9 @@ erDiagram
 | source_ref | text | stable id in the source |
 | sort_order | int | source order |
 
-Indexes: `(headword_norm)`, `(headword_compact)`, GIN `(headword_norm gin_trgm_ops)`, `UNIQUE (source_id, source_ref)`.
+Indexes: `(headword_norm text_pattern_ops)` (equality and prefix search for autocomplete), `(headword_compact)`,
+GIN `(headword_norm gin_trgm_ops)`, `UNIQUE (source_id, source_ref)`.
+Kaikki `source_ref` = `headword|pos|n` (n = occurrence of that headword and POS in the file; Kaikki has no ids).
 
 ### dictionary_sense
 `id bigint PK`, `entry_id FK → dictionary_entry ON DELETE CASCADE`, `ordinal smallint`, `gloss text NULL`
@@ -67,7 +70,9 @@ Index `(entry_id, ordinal)`.
 
 ### dictionary_translation
 `id bigint PK`, `sense_id FK → dictionary_sense ON DELETE CASCADE`, `lang text CHECK (lang = 'ru')`, `text`
-(original, with stress marks), `text_norm`, `sense_hint text NULL`, `source_id FK → dictionary_source ON DELETE CASCADE`.
+(original, with stress marks), `text_norm`, `sense_hint text NULL` (the translation table's sense label, e.g.
+"think about seriously"; Kaikki attaches translations to labels, not to senses: the importer matches each label to the
+definition sharing at least half of its content words, otherwise it creates a translation-only sense with `gloss NULL`), `source_id FK → dictionary_source ON DELETE CASCADE`.
 Indexes: `(sense_id)`, `(text_norm)` (reverse lookup for `alternative`), `(source_id)`.
 
 FreeDict translations are merged into the Kaikki sense with the same (headword_norm, pos) and best-matching sense hint;
@@ -89,7 +94,7 @@ misspellings (`misspelling` tag → correct form), Russian inflections and verb 
 
 Indexes: `UNIQUE (lang, form_norm, lemma_norm, kind, source_id)`, `(lang, lemma_norm)`, `(source_id)`.
 
-### dictionary_lexicon
+### dictionary_lexicon (Phase 2b)
 Real-word guard lexicons (BR-EVAL-07): `lang text CHECK in ('en','ru')`, `word_norm text`; `PRIMARY KEY (lang, word_norm)`.
 Built by the importer from filtered headwords, forms and (for `ru`) translation strings.
 

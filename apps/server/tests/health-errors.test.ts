@@ -30,7 +30,7 @@ describe('GET /api/health', () => {
   it('reports ok with a reachable database', async () => {
     const res = await ctx.app.inject({ method: 'GET', url: '/api/health', headers: HOST })
     expect(res.statusCode).toBe(200)
-    expect(res.json()).toEqual({ status: 'ok', db: 'ok', dictionary: { imported: false } })
+    expect(res.json()).toEqual({ status: 'ok', db: 'ok', dictionary: { imported: expect.any(Boolean) } })
   })
 
   it('reports 503 when the database is unreachable', async () => {
