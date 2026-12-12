@@ -43,7 +43,7 @@ const addConsider = () => add({ text: 'consider', dictionarySelection: { headwor
 
 async function readingSession(fingerprint = 'fp-1', fileName = 'book.pdf') {
   const [row] = await sql<{ id: number }>(
-    `INSERT INTO reading_session (pdf_fingerprint, file_name, page_count, file_size) VALUES ($1, $2, 10, 1000)
+    `INSERT INTO reading_session (pdf_fingerprint, file_name, page_count, file_size) VALUES ($1, $2, 100, 1000)
      RETURNING id`,
     [fingerprint, fileName],
   )

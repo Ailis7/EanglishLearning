@@ -68,6 +68,7 @@ http://localhost:3000/dev/lookup. Dictionary sources and licences: http://localh
 | `pnpm test:integration` | API tests against a throw-away PostgreSQL on 127.0.0.1:5433 (`postgres-test`, in memory) |
 | `pnpm test:e2e` | Builds the app and runs the Playwright smoke tests in Chromium |
 | `pnpm test:e2e:edge` | The same, plus Microsoft Edge |
+| `pnpm fixtures:pdf` | Writes the test PDFs (simple, two columns, hyphenation, password `secret`, 500 pages, …) to `e2e/.fixtures/pdf` to try the Reader by hand |
 
 E2E tests use the installed Google Chrome (and Edge for `test:e2e:edge`); no extra browser download is needed.
 CI (GitHub Actions) runs the same checks as `pnpm verify` on every push to `main` and on pull requests.

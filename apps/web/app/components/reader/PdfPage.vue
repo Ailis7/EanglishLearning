@@ -50,14 +50,15 @@ async function render() {
     c.height = Math.floor(viewport.height * ratio)
     const ctx = c.getContext('2d')
     if (!ctx) return
-    renderTask = page.render({
+    const task = page.render({
       canvas: c,
       canvasContext: ctx,
       viewport,
       transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0],
     })
-    await renderTask.promise
-    renderTask = null
+    renderTask = task
+    await task.promise
+    if (renderTask === task) renderTask = null
     const text = await pageText(props.pageNumber)
     if (myGeneration !== generation) return
     noText.value = !text.items.some((it: { str: string }) => it.str.trim() !== '')
@@ -69,7 +70,7 @@ async function render() {
     })
     textLayer = tl
     await tl.render()
-    textLayer = null
+    if (textLayer === tl) textLayer = null
     if (myGeneration !== generation) return
     tl.textDivs.forEach((div, i) => (div.dataset.i = String(i)))
     // As in the PDF.js viewer: an element after the text keeps drag selections from jumping (see main.css).
@@ -102,6 +103,11 @@ function release() {
     canvas.value.height = 0
   }
   layer.value?.replaceChildren()
+  // Frees the page's decoded resources in the worker while it is far from the viewport (500-page files).
+  props.doc
+    .getPage(props.pageNumber)
+    .then((p) => p.cleanup())
+    .catch(() => undefined)
 }
 
 onMounted(() => {

@@ -33,10 +33,11 @@ export async function openPdf(data: Uint8Array, password?: string): Promise<Open
   try {
     return { kind: 'ok', doc: await task.promise }
   } catch (err) {
+    // A retry (e.g. with a password) starts a new task, so this one and its worker are released.
+    await task.destroy().catch(() => {})
     const e = err as { name?: string; code?: number }
     if (e.name === 'PasswordException')
       return { kind: 'password', incorrect: e.code === lib.PasswordResponses.INCORRECT_PASSWORD }
-    await task.destroy().catch(() => {})
     return { kind: 'invalid' }
   }
 }

@@ -60,6 +60,7 @@ const needsOwn = computed(
 const canAdd = computed(
   () =>
     !saving.value &&
+    saved.value === null &&
     props.readingSessionId !== null &&
     (props.capture.precheck === 'ok' || props.capture.precheck === 'not_english') &&
     !loading.value &&
@@ -126,12 +127,13 @@ function choose(h: string | null) {
 async function add() {
   if (!canAdd.value || props.readingSessionId === null) return
   const c = props.capture
+  const mySeq = seq
   saving.value = true
   saveError.value = ''
   const allPos = posLines.value.map((l) => l.pos)
   const ownText = own.value.trim()
   try {
-    saved.value = await api.post<AddWordResponse>('/api/words', {
+    const res = await api.post<AddWordResponse>('/api/words', {
       text: match.value?.headword ?? c.selectedText,
       dictionarySelection: match.value
         ? {
@@ -153,9 +155,11 @@ async function add() {
           }
         : {}),
     })
-    emit('saved', saved.value)
+    // The word is saved either way; the result is shown only if the popup still shows this selection.
+    emit('saved', res)
+    if (mySeq === seq) saved.value = res
   } catch (e) {
-    saveError.value = e instanceof ApiRequestError ? e.message : 'Saving failed'
+    if (mySeq === seq) saveError.value = e instanceof ApiRequestError ? e.message : 'Saving failed'
   } finally {
     saving.value = false
   }

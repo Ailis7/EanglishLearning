@@ -126,6 +126,7 @@ async function dictionarySnapshot(db: Queryable, selection: NonNullable<AddWordB
 async function addOccurrence(db: Queryable, wordId: number, o: OccurrenceInput, now: Date): Promise<boolean> {
   const session = await findReadingSession(db, o.readingSessionId)
   if (session === null) throw new ApiError(404, 'NOT_FOUND', 'Not found', 'Reading session not found')
+  if (o.pageNumber > session.pageCount) throw invalid(`The PDF has ${session.pageCount} pages`)
   return insertOccurrence(db, {
     userWordId: wordId,
     session,

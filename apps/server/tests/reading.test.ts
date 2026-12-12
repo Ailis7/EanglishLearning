@@ -126,7 +126,16 @@ describe('POST /api/words/:id/occurrences', () => {
     expect((await call('POST', `/api/words/${id}/occurrences`, outside)).statusCode).toBe(400)
     const zeroPage = { ...occurrence(rs), pageNumber: 0 }
     expect((await call('POST', `/api/words/${id}/occurrences`, zeroPage)).statusCode).toBe(400)
-    expect(await sql('SELECT id FROM word_occurrence')).toEqual([])
+    // The session's PDF has 12 pages.
+    const pastEnd = { ...occurrence(rs), pageNumber: 13 }
+    expect((await call('POST', `/api/words/${id}/occurrences`, pastEnd)).statusCode).toBe(400)
+    expect(
+      (await call('POST', `/api/words/${id}/occurrences`, { ...occurrence(rs), pageNumber: 12 })).statusCode,
+    ).toBe(201)
+    await call('POST', '/api/words', { text: 'claim', occurrence: pastEnd }).then((r) =>
+      expect(r.statusCode).toBe(400),
+    )
+    expect(await sql('SELECT page_number FROM word_occurrence')).toEqual([{ page_number: 12 }])
   })
 
   it('lists words of the current PDF via pdfFingerprint', async () => {

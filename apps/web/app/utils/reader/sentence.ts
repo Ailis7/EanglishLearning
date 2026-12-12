@@ -111,6 +111,8 @@ function truncate(
 ): { sentence: string; start: number; end: number } {
   if (sentence.length <= max) return { sentence, start, end }
   const budget = max - 2 // room for "…" on both sides
+  // A selection longer than the budget keeps its beginning (callers limit selections to 80 characters).
+  if (end - start > budget) end = start + budget
   const selection = end - start
   let a = Math.max(0, Math.min(start - Math.floor((budget - selection) / 2), sentence.length - budget))
   let b = Math.min(sentence.length, a + budget)
@@ -161,6 +163,10 @@ export function contextSentence(
   let e = last[1]
   while (s < start && /\s/.test(text[s]!)) s++
   while (e > end && /\s/.test(text[e - 1]!)) e--
+  // Boundaries move to grapheme edges, so normalizing the three parts separately equals normalizing the whole
+  // sentence (the server applies NFC to the whole sentence, BR-NORM-08).
+  while (start > s && /\p{M}/u.test(text[start]!)) start--
+  while (end < e && /\p{M}/u.test(text[end]!)) end++
 
   const raw = text.slice(s, e)
   // BR-NORM-08: offsets refer to the NFC sentence. Normalizing the parts keeps the selection's offsets exact.
@@ -182,8 +188,8 @@ export type PrecheckResult = 'ok' | 'empty' | 'not_english' | 'too_long'
 export function precheckSelection(text: string): PrecheckResult {
   const t = text.normalize('NFKC').trim()
   if (!/[\p{L}\p{N}]/u.test(t)) return 'empty'
+  if (t.length > 80 || t.split(/\s+/).length > 8) return 'too_long'
   if (/\p{Script=Cyrillic}/u.test(t)) return 'not_english'
   if (!/\p{Script=Latin}/u.test(t)) return 'empty'
-  if (t.length > 80 || t.split(/\s+/).length > 8) return 'too_long'
   return 'ok'
 }

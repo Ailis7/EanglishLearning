@@ -105,7 +105,11 @@ async function onMouseUp(e: MouseEvent) {
     map.offsets[firstIdx]?.[boundary(first, range.startContainer, range.startOffset, true)] ?? 0
   const rawEnd = map.offsets[lastIdx]?.[boundary(last, range.endContainer, range.endOffset, false)] ?? 0
   const sel = refineSelection(map, rawStart, rawEnd)
-  const selectedText = map.text.slice(sel.start, sel.end)
+  const context = sel.start < sel.end ? contextSentence(map.text, sel.start, sel.end) : null
+  // The text to look up is exactly the selection inside the stored sentence (cut at a paragraph end).
+  const selectedText = context
+    ? context.sentence.slice(context.selectionStart, context.selectionEnd)
+    : map.text.slice(sel.start, sel.end)
 
   // Anchor the popup under the selection on the start page, in the content box's coordinates.
   const pageRect = pageEl.getBoundingClientRect()
@@ -118,7 +122,7 @@ async function onMouseUp(e: MouseEvent) {
   capture.value = {
     pageNumber,
     selectedText: selectedText || selection.toString().trim(),
-    context: selectedText ? contextSentence(map.text, sel.start, sel.end) : null,
+    context,
     precheck: precheckSelection(selectedText),
     top: anchor.bottom - box.top + 6,
     left,

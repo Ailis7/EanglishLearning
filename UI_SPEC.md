@@ -19,8 +19,9 @@ works; the Reader shows "Reopen book.pdf to continue reading". "Close PDF" clear
 ## 2. Reader (`/`)
 
 - Empty state: drop zone + "Open PDF" button; note "The file stays on your computer".
-- Toolbar: file name, page `n / N` with input, zoom − / + / fit width, "Practice this PDF" button
-  (starts Practice with mode Current PDF), words-from-this-PDF counter.
+- Toolbar: file name, page `n / N` with input (Enter jumps), zoom − / + / fit width, "Practice this PDF" button
+  (starts Practice with mode Current PDF), words-from-this-PDF counter (links to the Vocabulary list filtered to the
+  current PDF), "Open another", "Close PDF".
 - Pages render lazily (canvas + text layer); continuous vertical scroll.
 - Pages without a text layer show a per-page notice; if none of the first 5 pages has text, a banner says "This PDF has
   no selectable text. Scanned PDFs (OCR) are not supported." Password-protected PDFs ask for the password locally;

@@ -91,6 +91,12 @@ async function occurrences(page: Page) {
 test('simple PDF: double-click → popup → add new → add existing; reload keeps the current PDF', async ({
   page,
 }) => {
+  // Privacy (ARCHITECTURE §7): the file never leaves the browser; only its metadata is sent.
+  const bodies: string[] = []
+  page.on('request', (r) => {
+    const body = r.postData()
+    if (body !== null) bodies.push(body)
+  })
   await open(page, 'simple.pdf')
   await expectOpen(page, 2)
   await expect(page.getByTestId('pdf-word-count')).toHaveText('0 words from this PDF')
@@ -135,6 +141,14 @@ test('simple PDF: double-click → popup → add new → add existing; reload ke
       contextSentence: 'Anna considered the offer for a long time.',
       selected: 'considered',
     },
+  ])
+
+  expect(bodies.some((x) => x.includes('%PDF'))).toBe(false)
+  expect(Object.keys(JSON.parse(bodies[0]!)).sort()).toEqual([
+    'fileName',
+    'fileSize',
+    'pageCount',
+    'pdfFingerprint',
   ])
 
   // Reload: the file must be reopened, but the current PDF is kept (BR-OCC-04).

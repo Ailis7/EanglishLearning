@@ -219,7 +219,7 @@ export function refineSelection(
     let we = j
     while (ws > 0 && INNER_CHAR.test(t[ws - 1]!)) ws--
     while (we < t.length && INNER_CHAR.test(t[we]!)) we++
-    if (s <= we && e >= ws && s < e) {
+    if (s < we && e > ws) {
       s = Math.min(s, ws)
       e = Math.max(e, we)
     }

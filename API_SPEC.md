@@ -87,6 +87,10 @@ first. `limit` 1–20 (default 10).
 | POST | `/api/reading-sessions` | `{ pdfFingerprint, fileName, pageCount, fileSize }` | `201 { id, pdfFingerprint, fileName, pageCount, wordsInDocument }` |
 | GET | `/api/reading-sessions/:id` | – | same shape (used to restore "current PDF" after reload) |
 
+Limits: `pdfFingerprint` 1–200 characters, `fileName` 1–255, `pageCount` 1–100,000, `fileSize` ≥ 0 bytes; unknown
+fields → 400 (the file itself is never sent). `wordsInDocument`: number of distinct words with an occurrence whose
+fingerprint equals the session's (any session of the same PDF, BR-OCC-04). Unknown id → `404 NOT_FOUND`.
+
 ## 5. Vocabulary
 
 Two independent axes: **lifecycle** `active | suspended | needs_translation` (derived) and **learning**
@@ -115,7 +119,8 @@ Cyrillic, of an active translation (stress marks and ё ignored). `translationsP
   `pos` omitted = all parts of speech; `[]` = none (no dictionary translations are copied).
 - `translations`: optional user translations. If the word has no dictionary translations and none are given, it is saved
   as needs translation (BR-VOC-06).
-- `occurrence`: optional; the server copies fingerprint and file name from the reading session (404 if unknown).
+- `occurrence`: optional; the server copies fingerprint and file name from the reading session (404 if unknown;
+  400 if `pageNumber` exceeds its page count).
   `contextSentence` is NFC-normalized first; offsets are JavaScript string indexes into it (BR-NORM-08).
 - Response `201 { word: WordDetail, created: true }` or `200 { word: WordDetail, created: false, occurrenceAdded: boolean }`.
 
@@ -144,7 +149,7 @@ until practice exists (Phase 5).
 | PATCH | `/api/words/:id/translations/:tid` | `{ isActive?, text? }` | `text` only for `user` origin |
 | PUT | `/api/words/:id/translations/order` | `{ ids: number[] }` | full order, one transaction |
 | DELETE | `/api/words/:id/translations/:tid` | – | `user` origin only |
-| POST | `/api/words/:id/occurrences` | occurrence object | idempotent (BR-OCC-02); Phase 4 |
+| POST | `/api/words/:id/occurrences` | occurrence object | idempotent (BR-OCC-02): `201 { word: WordDetail, occurrenceAdded: true }` or `200 { …, occurrenceAdded: false }`; 404 unknown word or reading session; 400 `pageNumber` > the session's page count or offsets outside the sentence |
 | POST | `/api/words/:id/reset` | – | BR-VOC-08 |
 | DELETE | `/api/words/:id` | – | permanent → `204` |
 

@@ -37,6 +37,7 @@ let pageTexts = new Map<number, Promise<PageText>>()
 let textMaps = new Map<number, Promise<PageTextMap>>()
 let restored: Promise<void> | null = null
 let zoomLoaded = false
+let openSeq = 0
 
 function clampZoom(z: number) {
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(z * 100) / 100))
@@ -58,6 +59,8 @@ function pageText(n: number): Promise<PageText> {
     p = (async () => {
       const page = await d.getPage(n)
       const content = (await page.getTextContent()) as unknown as PageText['content']
+      // Positions relative to the page box, so header/footer bands work for boxes not starting at 0.
+      const [x0 = 0, y0 = 0, , y1 = 0] = page.view
       const items: TextItem[] = []
       for (const raw of content.items as {
         str?: string
@@ -69,13 +72,12 @@ function pageText(n: number): Promise<PageText> {
         items.push({
           str: raw.str ?? '',
           hasEOL: raw.hasEOL ?? false,
-          x: t[4] ?? 0,
-          y: t[5] ?? 0,
+          x: (t[4] ?? 0) - x0,
+          y: (t[5] ?? 0) - y0,
           height: raw.height || Math.hypot(t[2] ?? 0, t[3] ?? 0),
         })
       }
-      const [, y0, , y1] = page.view
-      return { content, items, pageHeight: Math.abs((y1 ?? 0) - (y0 ?? 0)) }
+      return { content, items, pageHeight: Math.abs(y1 - y0) }
     })()
     pageTexts.set(n, p)
   }
@@ -104,31 +106,38 @@ export function useReader() {
         session.value = await api.get<ReadingSession>(`/api/reading-sessions/${id}`)
       } catch (e) {
         if (e instanceof ApiRequestError && e.problem.status === 404) sessionStorage.removeItem(STORAGE_KEY)
+        else restored = null // a network error: try again next time
       }
     })()
     return restored
   }
 
   async function openFile(file: File) {
+    const seq = ++openSeq
     await destroyDoc()
     error.value = ''
+    noTextBanner.value = false
     status.value = 'loading'
     fileName.value = file.name
-    pendingFile = { name: file.name, size: file.size, data: new Uint8Array(await file.arrayBuffer()) }
-    await tryOpen()
+    const data = new Uint8Array(await file.arrayBuffer())
+    if (seq !== openSeq) return
+    pendingFile = { name: file.name, size: file.size, data }
+    await tryOpen(seq)
   }
 
   async function submitPassword(password: string) {
     status.value = 'loading'
-    await tryOpen(password)
+    await tryOpen(++openSeq, password)
   }
 
-  async function tryOpen(password?: string) {
+  /** `seq` guards every await: a newer open or "Close PDF" wins over this one. */
+  async function tryOpen(seq: number, password?: string) {
     const file = pendingFile
     if (!file) return
+    const stale = () => seq !== openSeq || pendingFile !== file
     await loadDefaultZoom()
     const result = await openPdf(file.data, password)
-    if (pendingFile !== file) {
+    if (stale()) {
       if (result.kind === 'ok') await result.doc.loadingTask.destroy()
       return
     }
@@ -142,32 +151,52 @@ export function useReader() {
       pendingFile = null
       return
     }
+    const opened = result.doc
+    const fingerprint = opened.fingerprints[0] ?? ''
+    let next: ReadingSession | null = null
+    let failure = ''
+    try {
+      // BR-OCC-03: a reading session per opened PDF. Reopening the current PDF after a reload (same fingerprint,
+      // page count and file name) keeps its session, so the current PDF stays the same.
+      await restore()
+      const current = session.value
+      next =
+        current &&
+        current.pdfFingerprint === fingerprint &&
+        current.pageCount === opened.numPages &&
+        current.fileName === file.name.slice(0, 255)
+          ? await api.get<ReadingSession>(`/api/reading-sessions/${current.id}`)
+          : await api.post<ReadingSession>('/api/reading-sessions', {
+              pdfFingerprint: fingerprint,
+              fileName: file.name.slice(0, 255),
+              pageCount: opened.numPages,
+              fileSize: file.size,
+            })
+    } catch (e) {
+      failure = `The PDF is open, but words can't be saved: ${e instanceof Error ? e.message : 'server error'}`
+    }
+    if (stale()) {
+      await opened.loadingTask.destroy()
+      return
+    }
     pendingFile = null
     passwordIncorrect.value = false
-    doc.value = result.doc
+    doc.value = opened
     currentPage.value = 1
-    const fingerprint = result.doc.fingerprints[0] ?? ''
-    try {
-      // BR-OCC-03: a reading session per opened PDF (reopening the current PDF keeps its session).
-      await restore()
-      if (session.value?.pdfFingerprint === fingerprint && session.value.pageCount === result.doc.numPages)
-        await refreshSession()
-      else
-        session.value = await api.post<ReadingSession>('/api/reading-sessions', {
-          pdfFingerprint: fingerprint,
-          fileName: file.name.slice(0, 255),
-          pageCount: result.doc.numPages,
-          fileSize: file.size,
-        })
-      sessionStorage.setItem(STORAGE_KEY, String(session.value?.id ?? ''))
-    } catch (e) {
-      error.value = `The PDF is open, but words can't be saved: ${e instanceof Error ? e.message : 'server error'}`
-    }
+    error.value = failure
+    // Without a session nothing can be saved for this file; the previous PDF stops being current.
+    session.value = next
+    if (next) sessionStorage.setItem(STORAGE_KEY, String(next.id))
+    else sessionStorage.removeItem(STORAGE_KEY)
     status.value = 'open'
-    const first = Math.min(5, result.doc.numPages)
-    const texts = await Promise.all(Array.from({ length: first }, (_, i) => pageText(i + 1)))
-    if (doc.value === result.doc)
-      noTextBanner.value = texts.every((t) => !t.items.some((it) => it.str.trim() !== ''))
+    try {
+      const first = Math.min(5, opened.numPages)
+      const texts = await Promise.all(Array.from({ length: first }, (_, i) => pageText(i + 1)))
+      if (doc.value === opened)
+        noTextBanner.value = texts.every((t) => !t.items.some((it) => it.str.trim() !== ''))
+    } catch {
+      // the per-page notices still show
+    }
   }
 
   async function refreshSession() {
@@ -181,6 +210,7 @@ export function useReader() {
 
   /** "Close PDF" (BR-OCC-04): forgets the current PDF. */
   async function close() {
+    openSeq++
     pendingFile = null
     await destroyDoc()
     session.value = null

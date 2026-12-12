@@ -63,6 +63,17 @@ describe('buildPageTextMap', () => {
     expect(map.text.slice(drag.start, drag.end)).toBe('We consider')
   })
 
+  it('a selection that only touches a joined word does not grow into it', () => {
+    const items = page(['We con-', 'sider, then go.'])
+    const map = buildPageTextMap(items, { pageHeight: H })
+    expect(map.text).toBe('We consider, then go.')
+    const s = map.text.indexOf(',')
+    const sel = refineSelection(map, s, s + 6)
+    expect(map.text.slice(sel.start, sel.end)).toBe('then')
+    const before = refineSelection(map, 0, 3)
+    expect(map.text.slice(before.start, before.end)).toBe('We')
+  })
+
   it('handles soft hyphens, ligatures and zero-width characters', () => {
     const items = page(['The e\uFB03cient work\u00AD', 'ers re\u00ADad the \uFB01le.\u200B'])
     const map = buildPageTextMap(items, { pageHeight: H })
@@ -183,6 +194,24 @@ describe('contextSentence', () => {
     expect(r.sentence.slice(r.selectionStart, r.selectionEnd)).toBe('near')
   })
 
+  it('a combining mark at the selection edge stays with its letter; offsets match the NFC sentence', () => {
+    const text = 'The cafe\u0301 is near.'
+    const s = text.indexOf('cafe')
+    const r = contextSentence(text, s, s + 4)! // the selection ends before the combining accent
+    expect(r.sentence).toBe('The café is near.')
+    expect(r.sentence.slice(r.selectionStart, r.selectionEnd)).toBe('café')
+    expect(r.sentence.normalize('NFC')).toBe(r.sentence)
+  })
+
+  it('a selection longer than the budget keeps its start', () => {
+    const text = 'x '.repeat(200) + 'y'.repeat(50) + ' end.'
+    const s = text.indexOf('y')
+    const r = contextSentence(text, s, s + 50, 40)!
+    expect(r.sentence.length).toBeLessThanOrEqual(40)
+    expect(r.selectionEnd).toBeLessThanOrEqual(r.sentence.length)
+    expect(r.sentence.slice(r.selectionStart, r.selectionEnd)).toMatch(/^y+$/)
+  })
+
   it('rejects empty and out-of-range selections', () => {
     expect(contextSentence('abc', 2, 2)).toBeNull()
     expect(contextSentence('abc', 0, 9)).toBeNull()
@@ -199,6 +228,7 @@ describe('precheckSelection (BR-DICT-02)', () => {
     ['', 'empty'],
     ['привет', 'not_english'],
     ['the привет', 'not_english'],
+    ['раз два три четыре пять шесть семь восемь девять', 'too_long'],
     ['Straße', 'ok'],
     ['one two three four five six seven eight nine', 'too_long'],
     ['x'.repeat(81), 'too_long'],
