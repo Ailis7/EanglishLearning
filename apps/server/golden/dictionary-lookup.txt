@@ -15,9 +15,9 @@ lemma: surrounding (plural)
 ## claim
 exact: claim
   noun: 6 senses
-    1. A demand of ownership made for something. → прете́нзия, притяза́ния, права́
+    1. A demand of ownership made for something. → прете́нзия, притяза́ния, права́, пра́во [FD], притязание [FD]
     4. A new statement of something one believes to be the truth... → заявле́ние, объявле́ние, утвержде́ние
-    5. A demand of ownership for previously unowned land. → прете́нзия, права́
+    5. A demand of ownership for previously unowned land. → прете́нзия, права́, тре́бование [FD]
     6. A legal demand for compensation or damages. → иск, прете́нзия, тре́бование вы́платы, реклама́ция
   verb: 9 senses
     1. To demand ownership of. → претендова́ть, предъявля́ть прете́нзии, заявля́ть прете́нзии, объявля́ть прете́нзии, заявля́ть о права́х
@@ -56,9 +56,9 @@ lemma: consider (participle, past)
 ## claims
 lemma: claim (indicative, plural, present, singular, third-person)
   noun: 6 senses
-    1. A demand of ownership made for something. → прете́нзия, притяза́ния, права́
+    1. A demand of ownership made for something. → прете́нзия, притяза́ния, права́, пра́во [FD], притязание [FD]
     4. A new statement of something one believes to be the truth... → заявле́ние, объявле́ние, утвержде́ние
-    5. A demand of ownership for previously unowned land. → прете́нзия, права́
+    5. A demand of ownership for previously unowned land. → прете́нзия, права́, тре́бование [FD]
     6. A legal demand for compensation or damages. → иск, прете́нзия, тре́бование вы́платы, реклама́ция
   verb: 9 senses
     1. To demand ownership of. → претендова́ть, предъявля́ть прете́нзии, заявля́ть прете́нзии, объявля́ть прете́нзии, заявля́ть о права́х
@@ -72,13 +72,14 @@ exact: colour
   adj: 1 senses
   verb: 1 senses
 variant: color (Commonwealth, Ireland)
-  noun: 25 senses
+  noun: 26 senses
     1. The spectral composition of visible light. → цвет, ко́лер
     2. A particular set of visible spectral compositions, percei... → цвет
     3. Hue as opposed to achromatic colors (black, white and gra... → насы́щенность
-    5. Any of the standard dark tinctures used in a coat of arms... → колори́т, фини́фть, цвет
+    5. Any of the standard dark tinctures used in a coat of arms... → фини́фть, цвет
     7. Human skin tone, especially as an indicator of race or et... → цвет ко́жи
     11. A standard or banner. → зна́мя, флаг, штанда́рт
+    26. (interest, especially in a selective area) → колори́т
   adj: 1 senses
     1. Conveying color, as opposed to shades of gray. → цветно́й
   verb: 8 senses
@@ -139,15 +140,32 @@ exact: March
     1. The third month of the Gregorian calendar, following Febr... → март
 exact: march
   noun: 6 senses
-    1. A formal, rhythmic way of walking, used especially by sol... → марш
+    1. A formal, rhythmic way of walking, used especially by sol... → марш, похо́д [FD]
     3. A political rally or parade. → марш
     4. Any song in the genre of music written for marching (see ... → марш
     5. Steady forward movement or progression. → ход, тече́ние
   verb: 4 senses
-    1. To walk with long, regular strides, as a soldier does. → марширова́ть
+    1. To walk with long, regular strides, as a soldier does. → марширова́ть, шествовать [FD]
     3. To go to war; to make military advances. → марширова́ть
   noun: 2 senses
     1. A border region, especially one originally set up to defe... → марка
     2. A region at a frontier governed by a marquess. → марка
   verb: 1 senses
   noun: 1 senses
+
+## color
+exact: color
+  noun: 26 senses
+    1. The spectral composition of visible light. → цвет, ко́лер
+    2. A particular set of visible spectral compositions, percei... → цвет
+    3. Hue as opposed to achromatic colors (black, white and gra... → насы́щенность
+    5. Any of the standard dark tinctures used in a coat of arms... → фини́фть, цвет
+    7. Human skin tone, especially as an indicator of race or et... → цвет ко́жи
+    11. A standard or banner. → зна́мя, флаг, штанда́рт
+    26. (interest, especially in a selective area) → колори́т
+  adj: 1 senses
+    1. Conveying color, as opposed to shades of gray. → цветно́й
+  verb: 8 senses
+    1. To give something color. → кра́сить, покра́сить
+    3. To apply colors to the areas within the boundaries of a l... → раскра́шивать, раскра́сить
+    4. To become red through increased blood flow. → красне́ть, рде́ться

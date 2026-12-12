@@ -19,7 +19,8 @@
     "@el/core": "workspace:*",
     "@el/db": "workspace:*",
     "pg": "8.23.1",
-    "pg-copy-streams": "7.0.0"
+    "pg-copy-streams": "7.0.0",
+    "xz-decompress": "0.2.3"
   },
   "devDependencies": {
     "@types/node": "26.6.12",

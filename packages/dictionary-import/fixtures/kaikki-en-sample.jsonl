@@ -33,3 +33,4 @@
 {"word": "e.g.", "pos": "adv", "lang_code": "en", "senses": [{"glosses": ["Initialism of exempli gratia: for example."], "tags": ["abbreviation", "alt-of", "initialism"], "alt_of": [{"word": "exempli gratia"}]}]}
 {not json
 
+{"word": "yclept", "pos": "adj", "lang_code": "en", "senses": [{"glosses": ["Named, called."], "tags": ["archaic"]}]}

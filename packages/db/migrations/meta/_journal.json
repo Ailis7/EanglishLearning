@@ -22,6 +22,13 @@
       "when": 1797063271578,
       "tag": "0002_dictionary",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797067690430,
+      "tag": "0003_dictionary_lexicon",
+      "breakpoints": true
     }
   ]
 }

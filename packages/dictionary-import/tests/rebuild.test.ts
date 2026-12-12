@@ -22,7 +22,8 @@ const q = async <T extends object>(sql: string, params: unknown[] = []) =>
 describe('Kaikki English import (ARCHITECTURE §6)', () => {
   it('imports entries, senses, translations and form links from a fixture', async () => {
     const stats = await rebuildDictionary(db.pool, { kaikkiEn: source })
-    expect(stats).toMatchObject({ lines: 35, entries: 26 })
+    expect(stats).toMatchObject({ lines: 36, entries: 27, freedict: null, ruForms: 0 })
+    expect(stats.lexicon.ru).toBe(0)
     expect(stats.bytes).toBeGreaterThan(0)
 
     const [src] = await q<{ code: string; version: string }>('SELECT code, version FROM dictionary_source')
@@ -96,14 +97,16 @@ describe('Kaikki English import (ARCHITECTURE §6)', () => {
     ])
   })
 
-  it('re-attaches sense-level translations by label; unmatched ones stay where Wiktextract put them', async () => {
-    const rows = await q<{ gloss: string; text: string }>(
-      `SELECT s.gloss, t.text FROM dictionary_translation t JOIN dictionary_sense s ON s.id = t.sense_id
+  it('re-attaches sense-level translations by label; unmatched labels become translation-only senses', async () => {
+    const rows = await q<{ gloss: string | null; text: string; sense_hint: string }>(
+      `SELECT s.gloss, t.text, t.sense_hint FROM dictionary_translation t JOIN dictionary_sense s ON s.id = t.sense_id
          JOIN dictionary_entry e ON e.id = s.entry_id WHERE e.headword = 'weigh' ORDER BY t.id`,
     )
+    // Phase 2b (owner review): Wiktextract put ве́сить on "To measure the weight of." but its label matches no
+    // definition, so it is shown as its own sense with the label instead of on a possibly wrong definition.
     expect(rows).toEqual([
-      { gloss: 'To measure the weight of.', text: 'ве́сить' },
-      { gloss: 'To consider carefully.', text: 'обду́мывать' },
+      { gloss: 'To consider carefully.', text: 'обду́мывать', sense_hint: 'consider carefully' },
+      { gloss: null, text: 'ве́сить', sense_hint: 'qqq unrelated' },
     ])
   })
 

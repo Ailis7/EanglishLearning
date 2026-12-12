@@ -22,6 +22,7 @@ const SAMPLES = [
   'by the way',
   'recieve',
   'March',
+  'color',
 ]
 const MAX_TRANSLATIONS = 6
 
@@ -35,7 +36,8 @@ export function summarize(res: LookupResponse): string {
       // Only senses with Russian translations, to keep the file reviewable.
       e.senses.forEach((s, i) => {
         if (s.translations.length === 0) return
-        const ru = s.translations.map((t) => t.text)
+        // Translations merged from FreeDict are marked, so the merge can be reviewed.
+        const ru = s.translations.map((t) => (t.source === 'freedict-eng-rus' ? `${t.text} [FD]` : t.text))
         const shown = ru.slice(0, MAX_TRANSLATIONS).join(', ') + (ru.length > MAX_TRANSLATIONS ? ', …' : '')
         const label = s.gloss ?? `(${s.hint ?? 'no label'})`
         lines.push(`    ${i + 1}. ${label.length > 60 ? `${label.slice(0, 57)}...` : label} → ${shown}`)

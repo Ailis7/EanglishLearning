@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TEI xmlns="http://www.tei-c.org/ns/1.0">
+  <teiHeader xml:lang="en">
+    <fileDesc>
+      <titleStmt><title>English-Русский FreeDict+WikDict dictionary (test fixture)</title></titleStmt>
+      <editionStmt><edition>2026.12.07</edition></editionStmt>
+    </fileDesc>
+  </teiHeader>
+  <text>
+    <body xml:lang="en">
+    <entry>
+      <form>
+        <orth>able</orth>
+      </form>
+      <gramGrp>
+        <pos>suffix</pos>
+      </gramGrp>
+      <sense>
+        <cit type="trans" xml:lang="ru">
+          <quote>а́емый</quote>
+        </cit>
+        <sense>
+          <def>able or fit to be done</def>
+        </sense>
+      </sense>
+    </entry>
+    <entry>
+      <form>
+        <orth>claim</orth>
+        <pron>/kleɪm/</pron>
+        <pron>[kʰleɪm]</pron>
+      </form>
+      <gramGrp>
+        <pos>n</pos>
+      </gramGrp>
+      <sense>
+        <cit type="trans" xml:lang="ru">
+          <quote>прете́нзия</quote>
+          <quote>притяза́ние</quote>
+        </cit>
+        <sense>
+          <def>demand of ownership</def>
+        </sense>
+      </sense>
+      <sense>
+        <cit type="trans" xml:lang="ru">
+          <quote>утвержде́ние</quote>
+        </cit>
+        <sense>
+          <def>new statement of truth made about something</def>
+        </sense>
+      </sense>
+      <sense>
+        <cit type="trans" xml:lang="ru">
+          <quote>пра́во</quote>
+          <quote>прете́нзия</quote>
+        </cit>
+        <sense>
+          <def>legal right to land</def>
+        </sense>
+      </sense>
+    </entry>
+    <entry>
+      <form>
+        <orth>claim</orth>
+      </form>
+      <gramGrp>
+        <pos>v</pos>
+      </gramGrp>
+      <sense>
+        <cit type="trans" xml:lang="ru">
+          <quote>претендова́ть (на)</quote>
+          <quote>заявля́ть о права́х</quote>
+        </cit>
+        <sense>
+          <def>demand ownership</def>
+        </sense>
+      </sense>
+    </entry>
+    <entry>
+      <form>
+        <orth>color</orth>
+      </form>
+      <gramGrp>
+        <pos>n</pos>
+      </gramGrp>
+      <sense>
+        <cit type="trans" xml:lang="ru">
+          <quote>колори́т</quote>
+          <quote>цвет</quote>
+        </cit>
+        <sense>
+          <def>interest, especially in a selective area</def>
+        </sense>
+      </sense>
+    </entry>
+    <entry>
+      <form>
+        <orth>color</orth>
+      </form>
+      <gramGrp>
+        <pos>v</pos>
+      </gramGrp>
+      <sense>
+        <cit type="trans" xml:lang="ru">
+          <quote>красне́ть</quote>
+          <quote>цвет</quote>
+        </cit>
+        <sense>
+          <def>become red through increased blood flow</def>
+        </sense>
+      </sense>
+    </entry>
+    <entry>
+      <form>
+        <orth>consider</orth>
+      </form>
+      <gramGrp>
+        <pos>v</pos>
+      </gramGrp>
+      <sense>
+        <cit type="trans" xml:lang="ru">
+          <quote>рассма́тривать</quote>
+          <quote>обду́мывать</quote>
+        </cit>
+        <sense>
+          <def>think about seriously</def>
+        </sense>
+      </sense>
+      <sense>
+        <cit type="trans" xml:lang="ru">
+          <quote>счита́ть</quote>
+          <quote>полага́ть</quote>
+        </cit>
+        <sense>
+          <def>assign some quality to</def>
+        </sense>
+      </sense>
+    </entry>
+    <entry>
+      <form>
+        <orth>look forward to</orth>
+      </form>
+      <sense>
+        <cit type="trans" xml:lang="ru">
+          <quote>ждать с нетерпе́нием</quote>
+        </cit>
+        <sense>
+          <def>anticipate</def>
+        </sense>
+      </sense>
+    </entry>
+    <entry>
+      <form>
+        <orth>rock &amp; roll</orth>
+        <pron>/ˌɹɒk ən ˈɹəʊl/</pron>
+      </form>
+      <gramGrp>
+        <pos>n</pos>
+      </gramGrp>
+      <sense>
+        <cit type="trans" xml:lang="ru">
+          <quote>рок-н-ро́лл</quote>
+          <quote>rock</quote>
+        </cit>
+        <sense>
+          <def>style of music</def>
+        </sense>
+      </sense>
+    </entry>
+    <entry>
+      <form>
+        <orth>Moscow</orth>
+      </form>
+      <gramGrp>
+        <pos>pn</pos>
+      </gramGrp>
+      <sense>
+        <cit type="trans" xml:lang="ru">
+          <quote>Москва́</quote>
+        </cit>
+        <sense>
+          <def>capital of Russia</def>
+        </sense>
+      </sense>
+    </entry>
+    </body>
+  </text>
+</TEI>

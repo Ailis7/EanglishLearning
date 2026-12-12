@@ -3,7 +3,7 @@
 Personal, locally run app for building an active English vocabulary: PDF reader with a local EN→RU dictionary,
 personal vocabulary, voice flashcards (Web Speech API) and FSRS spaced repetition.
 
-**Status:** Phase 2a (dictionary import and lookup). See `IMPLEMENTATION_STATUS.md`.
+**Status:** Phase 2b (full dictionary data: FreeDict merge, Russian forms, lexicons). See `IMPLEMENTATION_STATUS.md`.
 
 Start here: [AGENTS.md](AGENTS.md) · [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) · [PRODUCT_SPEC.md](PRODUCT_SPEC.md) ·
 [BUSINESS_RULES.md](BUSINESS_RULES.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [DATABASE.md](DATABASE.md) ·
@@ -33,14 +33,20 @@ Optional: copy `.env.example` to `.env` to change ports or the database URL. Def
 ### Dictionary import
 
 ```sh
-pnpm dict:import --kaikki-en default
+pnpm dict:import:all
 ```
 
-Downloads the Kaikki English dictionary (≈ 0.5 GB gzip, from kaikki.org) into `data/dictionaries/` and rebuilds the
-local dictionary (see `IMPLEMENTATION_STATUS.md` for measured time and size). The download is reused on the next run;
-add `--refresh` to fetch a newer one. A local file also works: `pnpm dict:import --kaikki-en path/to/file.jsonl.gz`.
+Downloads the three dictionary sources into `data/dictionaries/` and rebuilds the local dictionary (≈ 3–4 minutes,
+≈ 1.2 GB in PostgreSQL; see `IMPLEMENTATION_STATUS.md` for measurements):
+Kaikki English (≈ 0.5 GB gzip, kaikki.org), FreeDict eng-rus (≈ 3 MB, download.freedict.org, SHA-512 checked) and
+Kaikki Russian (≈ 90 MB gzip; Russian word forms and verb aspect pairs for checking Russian answers).
+Downloads are reused on the next run; add `--refresh` to fetch newer ones. Sources can be given one by one, as a
+local file, a URL or `default`:
+`pnpm dict:import --kaikki-en default --freedict path/to/freedict-eng-rus.src.tar.xz --kaikki-ru default`
+(`--kaikki-en` is required; without `--kaikki-ru` Russian answers only match exactly).
 The app keeps working during an import; your vocabulary and settings are never touched.
-`pnpm verify:dictionary` checks the lookup of the sample words against `apps/server/golden/dictionary-lookup.txt`.
+`pnpm verify:dictionary` checks the lookup of the sample words against `apps/server/golden/dictionary-lookup.txt`
+(FreeDict translations are marked `[FD]`); `pnpm bench:lookup` measures lookup speed on a fixed list of 200 queries.
 
 ## Run
 

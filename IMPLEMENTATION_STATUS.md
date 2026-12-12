@@ -4,8 +4,10 @@ _Last updated: 2026-12-12_
 
 ## Current phase
 
-**Phase 2a — Normalization, dictionary schema, Kaikki English import, lookup: done (2026-12-12).** Next: Phase 2b
-(FreeDict merge, Kaikki Russian forms, lexicons, performance) or Phase 3 (personal vocabulary; depends only on 2a).
+**Phase 2b — FreeDict merge, Kaikki Russian forms, lexicons, performance: done in the container (2026-12-12).**
+OPEN: the owner's run of `pnpm dict:import:all` + `pnpm bench:lookup` (acceptance: p95 < 150 ms on his machine) and his
+review of the changed golden file. Next: Phase 3 (personal vocabulary).
+Phase 2a — Normalization, dictionary schema, Kaikki English import, lookup: done (2026-12-12).
 Phase 1 — Foundation, settings API, speech spike: done (2026-12-12).
 Phase 0 (discovery and documentation) was approved on 2026-12-11.
 
@@ -91,6 +93,31 @@ Verified in the development container (Node 26.15.0, PostgreSQL 18) with fixture
       container): p50 3 ms, p95 6 ms. Suggest: 1–5 ms for 4+ characters, 40–70 ms for 1–2 characters.
       To be re-measured on the owner's machine in Phase 2b.
 
+## Phase 2b progress
+
+Verified in the development container (Node 26.15.0, PostgreSQL 18, 4 CPUs) with fixtures and with the full data:
+
+- [x] FreeDict eng-rus TEI importer: reads the release `.src.tar.xz` directly (WebAssembly xz decoder `xz-decompress`,
+      built-in tar reader) or a plain `.tei`; `--freedict default` picks the newest release and checks its SHA-512.
+- [x] Merge into Kaikki senses by translation-table label → definition words → translation-only sense; translations
+      Kaikki already has for the headword are skipped (parentheses ignored); FreeDict-only headwords become entries.
+      Full data: 64,379 FreeDict entries → **5,006 translations added**, 50 new senses, 176 new headwords
+      (e.g. claim: пра́во, притязание, тре́бование; march: похо́д, шествовать). Golden file marks them `[FD]`.
+- [x] Phase 2b task from the owner's review: a translation label that matches no definition becomes a translation-only
+      sense with the label (`color`: колори́т under "(interest, especially in a selective area)", no longer on the
+      coat-of-arms sense). `color` added to the golden samples.
+- [x] Kaikki Russian: 895,540 Russian form links (inflections incl. participles with their tags) and **11,776 aspect
+      pairs** (рассмотреть ↔ рассматривать); old-orthography and multi-word cells and derived words are skipped.
+- [x] Migration `0003_dictionary_lexicon`; lexicons: **836,077 English, 947,667 Russian** words (rules in DATABASE.md).
+- [x] Full import (`pnpm dict:import:all`, all three sources): **184–204 s** (4 runs), **1,163–1,167 MB** in PostgreSQL
+      (entry 237 MB, sense 288 MB, translation 30 MB, form 402 MB, lexicon 156 MB) — below ~2 GB, no filter needed.
+- [x] `pnpm bench:lookup` (200 fixed queries × 3 rounds, `apps/server/bench/lookup-queries.txt`), container:
+      **p50 2.7–3.2 ms, p95 4.3–5.1 ms**, max 15–19 ms (slowest: not-found words with trigram suggestions).
+- [x] Tests: 18 new unit tests (TEI parsing with stress marks, parentheses, missing POS, entities; tar.xz reading; merge
+      rules; Russian forms: cases, aspect pair, form-of, old orthography, lexicon flag) and 8 new integration tests
+      (full pipeline on fixtures: sources, merge and dedup, new headwords, Russian links, lexicon filtering, no leftovers).
+- [ ] Owner's machine: import time, size and bench (**OPEN**).
+
 ## Pending
 
 Phases 2b–8 as in `IMPLEMENTATION_PLAN.md`.
@@ -100,14 +127,17 @@ Phases 2b–8 as in `IMPLEMENTATION_PLAN.md`.
 - Web Speech recognition sends audio to Google (Chrome) / Microsoft (Edge) unless on-device recognition is available;
   Russian on-device availability unconfirmed; Edge cloud recognition had outages in 2026 (spike in Phase 1).
 - Wiktionary translation gaps (e.g. `consider` lacks думать/полагать) — mitigated by editable translations and D9.
-- Kaikki English: measured in Phase 2a (above); full import with FreeDict and Kaikki Russian to be measured in Phase 2b.
+- Full import measured in Phase 2b (container); the owner's machine is still to be measured.
 - Wiktionary data noise visible in lookups: some form links from `forms`/`alt_of` are odd (`better` → also
   `well`/`we'll`, `teh` → also `sarcastic`, `lay` → `lig`); some translation labels match the wrong definition
   (`color`: coat-of-arms sense gets колорит). Harmless for lookup (extra groups after the right one); a data-quality
   pass can follow in Phase 2b.
-- **Phase 2b task (owner review 2026-12-12):** a translation whose label matches no definition stays on the sense
-  Wiktextract chose, which can be wrong (`color`: колорит, label "interest, especially in a selective area", lands on
-  the coat-of-arms sense). Show such translations as a translation-only sense with their label instead.
+- Done in Phase 2b: a translation whose label matches no definition is now a translation-only sense with its label
+  (`color`: колорит). Only translations without any label stay where Wiktextract put them.
+- FreeDict (WikDict) repeats a headword's general translation under unrelated senses (`color` → цвет under
+  "become red"); the merge skips translations Kaikki already has for the headword, which removes this noise but also
+  means a FreeDict translation is never repeated under a second sense. Near-duplicates in another grammatical form
+  remain (`притяза́ния` from Kaikki and `притязание` from FreeDict).
 - Kaikki attaches Russian translations to short sense labels, not to senses; the importer matches labels to
   definitions by shared words. Unmatched labels become translation-only senses (shown with the label as a hint).
 - ts-fsrs 6.0 (Oct 2026) is a new major version; FSRS-7 is its default, we pin FSRS-6.
@@ -169,6 +199,12 @@ Consequences (no rule changes needed so far):
 | 2026-12-12 | Latin-script qualifiers in Russian translation cells are cut (`сдать pf trans.` → `сдать`) | Minor (data quality) |
 | 2026-12-12 | `userWord` in the lookup response stays `null` until the vocabulary table exists (Phase 3); the compact keys for it are already computed | Plan detail |
 | 2026-12-12 | `dictionary_lexicon` table created in Phase 2b together with its data | Plan detail |
+| 2026-12-12 | Unmatched translation labels always become translation-only senses (owner's review of the golden file) | Owner request |
+| 2026-12-12 | FreeDict merge dedups per headword (all parts of speech), not per sense, to drop WikDict's repeated general translations | Minor (data quality; DATABASE/ARCHITECTURE updated) |
+| 2026-12-12 | FreeDict TEI read with a small tag tokenizer instead of a general streaming XML parser; `.tar.xz` read in-process with `xz-decompress` (MIT, no dependencies, WebAssembly) | Minor (dependency choice) |
+| 2026-12-12 | Lexicons hold single words only; a headword qualifies if one of its entries has a non-excluded sense | Interpretation of BR-EVAL-07 (DATABASE updated) |
+| 2026-12-12 | Russian forms: participles kept with their tags (BR-EVAL-03 filters them at evaluation); old orthography, multi-word cells and derived words (diminutives, comparatives) skipped | Minor |
+| 2026-12-12 | `pnpm dict:import:all` runs all three default sources; `--kaikki-en` stays required for single-source runs | Minor (tooling) |
 
 ## Phase 2a review (2026-12-12)
 

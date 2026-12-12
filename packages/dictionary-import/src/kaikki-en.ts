@@ -166,8 +166,9 @@ export function transformKaikkiEntry(raw: unknown): { entry: EntryOut | null; fo
 
   // Russian translations come with a short sense label ("think about seriously"), either at entry level or already
   // attached to a sense by Wiktextract (which sometimes picks the wrong sense). Each label goes to the definition that
-  // shares most of its words; without a good match it stays on the sense Wiktextract chose, else it becomes a
-  // translation-only sense.
+  // shares most of its words; a label without a good match becomes a translation-only sense shown with the label
+  // (`color`: колорит for "interest, especially in a selective area" is not a coat-of-arms colour). Only translations
+  // without any label stay on the sense Wiktextract chose.
   const pending: { t: KaikkiTranslation; sense: number }[] = [
     ...(e.translations ?? []).filter(isRussian).map((t) => ({ t, sense: -1 })),
     ...glossSenses.flatMap((gs, i) =>
@@ -185,7 +186,7 @@ export function transformKaikkiEntry(raw: unknown): { entry: EntryOut | null; fo
     for (const p of pending) {
       const label = labelOf(p.t)
       const matched = targets[labels.indexOf(label)] as number
-      const target = matched >= 0 ? matched : p.sense
+      const target = matched >= 0 ? matched : label === '' ? p.sense : -1
       let sense: SenseOut
       if (target >= 0) sense = senses[target] as SenseOut
       else {

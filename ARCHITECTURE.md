@@ -118,12 +118,16 @@ Dictionary tables are never loaded wholesale.
 
 ## 6. Dictionary data pipeline
 
-`pnpm dict:import [--kaikki-en file|url] [--kaikki-ru file|url] [--freedict file|url]` always rebuilds the **whole**
-dictionary (it is derived data) in a fixed order: Kaikki English → FreeDict merge → Kaikki Russian forms → lexicons.
+`pnpm dict:import --kaikki-en <src> [--freedict <src>] [--kaikki-ru <src>]` (`<src>` = file, URL or `default`;
+`pnpm dict:import:all` = all three defaults) always rebuilds the **whole** dictionary (it is derived data) in a fixed
+order: Kaikki English → FreeDict merge → Kaikki Russian forms → lexicons.
 1. Download into `data/dictionaries/` (git-ignored; reused on the next run unless `--refresh`) or use local files;
-   gzip input is detected and decompressed while streaming (Kaikki publishes a 0.5 GB `.jsonl.gz` of the 3.4 GB file);
-   verify the published SHA-512 (FreeDict, Phase 2b).
-2. Stream-parse (JSONL line by line; TEI with a streaming XML parser) — never load the 3.4 GB file into memory.
+   gzip and xz input is detected and decompressed while streaming (Kaikki publishes a 0.5 GB `.jsonl.gz` of the 3.4 GB
+   file; FreeDict publishes the TEI in a `.src.tar.xz`, read with a small WebAssembly xz decoder and a built-in tar
+   reader, so no system `tar`/`xz` is needed on Windows). `--freedict default` takes the newest release directory on
+   download.freedict.org and verifies the published SHA-512.
+2. Stream-parse (JSONL line by line; TEI entry by entry with a small tag tokenizer: the WikDict export is flat and
+   regular) — never load the 3.4 GB file into memory.
 3. Bulk-load (`COPY`) into copies of the dictionary tables in a separate schema `dict_build`
    (`CREATE TABLE … (LIKE public.… INCLUDING DEFAULTS INCLUDING CONSTRAINTS)`, no keys or indexes), then recreate the
    migrated tables' keys, indexes and foreign keys there under the same names (read from the catalog, so later
@@ -133,14 +137,23 @@ dictionary (it is derived data) in a fixed order: Kaikki English → FreeDict me
 4. Record source versions, licences and attribution in `dictionary_source`.
 5. `pnpm verify:dictionary` prints golden output for the sample words (consider, surroundings, claim, struggle,
    overwhelming, considered, colour, give up, look forward to …) to compare with the stored expected file.
-Tests use `pnpm dict:import` with small fixture files.
+   `pnpm bench:lookup` runs a fixed list of 200 queries (`apps/server/bench/lookup-queries.txt`) and prints p50/p95.
+Tests use the importer with small fixture files.
+
+FreeDict merge (DATABASE.md §2): a FreeDict sense goes to the Kaikki sense whose translations carry the same table
+label, else to the definition matched by words (as for Kaikki labels), else it becomes a translation-only sense.
+Translations that Kaikki already has anywhere for the headword (any part of speech, parentheses ignored) are not added:
+WikDict repeats a headword's general translation under unrelated senses (`color` → цвет under "become red"), so a
+per-sense check would add noise. Kaikki Russian: inflection-table cells become `inflection` links (old-orthography and
+multi-word cells skipped), head-line perfective/imperfective partners become `aspect_pair` links, form-of senses of
+inflected forms become `inflection` links (diminutives and other derived words do not).
 
 Kaikki English is filtered on import: keep `lang_code = "en"` entries with at least one gloss or Russian
 translation, plus form-of entries (stored only as form→lemma mappings). Also skipped: affixes, symbols and
 characters, headwords over 80 characters, misspelling and "alternative spelling of" senses (stored as form links,
 BR-DICT-06); abbreviations stay as entries. A spelling-variant link is dropped when its form is itself a headword with more
 Russian translations than the target (Wiktionary lists `color` ↔ `colour` both ways, and `claim` on the rare `cleam`). Expected DB size is to be measured in
-Phase 2 (**OPEN**: if it exceeds ~2 GB, restrict to entries with Russian translations plus their forms).
+Phase 2: 1.16 GB with all three sources (Phase 2b), below the ~2 GB threshold, so no filter is applied.
 
 ## 7. Speech architecture
 

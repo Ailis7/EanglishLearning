@@ -8,7 +8,8 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node --env-file-if-exists=../../.env dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "verify:dictionary": "tsx --env-file-if-exists=../../.env src/scripts/verify-dictionary.ts"
+    "verify:dictionary": "tsx --env-file-if-exists=../../.env src/scripts/verify-dictionary.ts",
+    "bench:lookup": "tsx --env-file-if-exists=../../.env src/scripts/bench-lookup.ts"
   },
   "dependencies": {
     "@el/contracts": "workspace:*",

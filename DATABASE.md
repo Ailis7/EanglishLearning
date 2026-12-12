@@ -75,8 +75,12 @@ Index `(entry_id, ordinal)`.
 definition sharing at least half of its content words, otherwise it creates a translation-only sense with `gloss NULL`), `source_id FK → dictionary_source ON DELETE CASCADE`.
 Indexes: `(sense_id)`, `(text_norm)` (reverse lookup for `alternative`), `(source_id)`.
 
-FreeDict translations are merged into the Kaikki sense with the same (headword_norm, pos) and best-matching sense hint;
-FreeDict headwords without a Kaikki entry get their own entry/sense with `source_id = freedict`. Because the importer
+FreeDict translations are merged into the Kaikki sense with the same (headword_norm, pos) and the same sense label
+(else the best-matching definition, else a new translation-only sense), skipping translations Kaikki already has for
+the headword in any part of speech (compared by `normalizeKey` with parenthesised parts removed). FreeDict headwords
+(with part of speech) without a Kaikki entry get their own entry with translation-only senses, `source_id = freedict`,
+sorted after all Kaikki entries. TEI parts of speech are mapped to Kaikki's (`n` → noun, `v` → verb, `pn` → name,
+`phraseologicalUnit` → phrase; a phrase or an entry without POS merges into any entry with the headword). Because the importer
 always rebuilds all sources in a fixed order (ARCHITECTURE §6), cross-source links cannot go stale.
 
 ### dictionary_form
@@ -96,7 +100,11 @@ Indexes: `UNIQUE (lang, form_norm, lemma_norm, kind, source_id)`, `(lang, lemma_
 
 ### dictionary_lexicon (Phase 2b)
 Real-word guard lexicons (BR-EVAL-07): `lang text CHECK in ('en','ru')`, `word_norm text`; `PRIMARY KEY (lang, word_norm)`.
-Built by the importer from filtered headwords, forms and (for `ru`) translation strings.
+Built by the importer; single words only (BR-EVAL-07 is applied per word). `en`: single-word Kaikki English headwords
+with at least one entry that is not a proper noun and has a sense without an excluded tag (misspelling, obsolete,
+archaic, dialectal, rare, abbreviation, proper-noun), plus their inflections and spelling variants unless the form is a
+misspelling or a headword that does not qualify. `ru`: Kaikki Russian lemmas with a sense without an excluded tag,
+their inflections, and every word of every Russian translation. Without Kaikki Russian the `ru` lexicon is empty.
 
 ## 3. Personal tables
 

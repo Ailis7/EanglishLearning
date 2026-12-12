@@ -69,7 +69,8 @@ for proper-noun ranking (BR-DICT-03 step 1: `March` inside a sentence ranks the 
 speech, e.g. `claims` → plural + third-person singular). Matches by compact key only follow headword and lemma matches;
 lemma matches skip capitalized headwords when a lower-case one exists (`better` → good, not the name Good).
 A sense with `gloss: null` is a **translation-only sense**: the translation table's sense label did not match any
-definition; `hint` carries that label. `suggestions` (when `matches` is empty): up to 5 `[{ headword, similarity }]`.
+definition (or the headword exists only in FreeDict); `hint` carries that label. Each translation has `source`
+(`kaikki-en` or `freedict-eng-rus`); FreeDict translations follow Kaikki's within a sense. `suggestions` (when `matches` is empty): up to 5 `[{ headword, similarity }]`.
 `userWord` per BR-DICT-04 (matched by compact key, includes custom words not in the dictionary), else `null`
 (always `null` until the personal vocabulary exists in Phase 3).
 Errors: `400 VALIDATION_ERROR` when `q` has no Latin letter after normalization; `422 SELECTION_TOO_LONG`;

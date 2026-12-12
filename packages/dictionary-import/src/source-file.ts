@@ -1,4 +1,5 @@
-import { createWriteStream } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { createReadStream, createWriteStream } from 'node:fs'
 import { mkdir, rename, stat, utimes } from 'node:fs/promises'
 import { basename, join, resolve } from 'node:path'
 import { Readable } from 'node:stream'
@@ -9,6 +10,9 @@ import type { SourceFile } from './rebuild.js'
 export const DATA_DIR = resolve('data/dictionaries')
 
 export const KAIKKI_EN_URL = 'https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl.gz'
+export const KAIKKI_RU_URL = 'https://kaikki.org/dictionary/Russian/kaikki.org-dictionary-Russian.jsonl.gz'
+/** FreeDict publishes one directory per release (YYYY.MM.DD) with a `.src.tar.xz` (TEI) and its SHA-512. */
+export const FREEDICT_DIR_URL = 'https://download.freedict.org/dictionaries/eng-rus/'
 
 const isoDate = (d: Date) => d.toISOString().slice(0, 10)
 
@@ -18,7 +22,7 @@ const isoDate = (d: Date) => d.toISOString().slice(0, 10)
  */
 export async function resolveSource(
   location: string,
-  opts: { refresh?: boolean; log?: (m: string) => void } = {},
+  opts: { refresh?: boolean; log?: (m: string) => void; homepage?: string } = {},
 ): Promise<SourceFile> {
   const log = opts.log ?? (() => undefined)
   if (!/^https?:\/\//i.test(location)) {
@@ -27,7 +31,7 @@ export async function resolveSource(
     return {
       path,
       version: `file date ${isoDate(info.mtime)}`,
-      sourceUrl: 'https://kaikki.org/dictionary/English/',
+      sourceUrl: opts.homepage ?? 'https://kaikki.org/dictionary/English/',
     }
   }
   await mkdir(DATA_DIR, { recursive: true })
@@ -61,4 +65,41 @@ export async function resolveSource(
   if (modified) await utimes(path, date, date)
   const version = isoDate(date)
   return { path, version, sourceUrl: location }
+}
+
+/**
+ * `--freedict default`: the newest release in FREEDICT_DIR_URL. The archive is checked against the published SHA-512
+ * (ARCHITECTURE §6) after every download and before a reused file is imported.
+ */
+export async function resolveFreeDict(
+  location: string,
+  opts: { refresh?: boolean; log?: (m: string) => void } = {},
+): Promise<SourceFile> {
+  if (location !== 'default') return resolveSource(location, { ...opts, homepage: FREEDICT_DIR_URL })
+  const res = await fetch(FREEDICT_DIR_URL)
+  if (!res.ok) throw new Error(`Cannot list FreeDict releases: HTTP ${res.status} ${FREEDICT_DIR_URL}`)
+  const versions = [...(await res.text()).matchAll(/href="(\d{4}\.\d{2}\.\d{2})\/"/g)].map(
+    (m) => m[1] as string,
+  )
+  const latest = versions.sort().at(-1)
+  if (latest === undefined) throw new Error(`No FreeDict release found at ${FREEDICT_DIR_URL}`)
+  const url = `${FREEDICT_DIR_URL}${latest}/freedict-eng-rus-${latest}.src.tar.xz`
+  const file = await resolveSource(url, opts)
+  await verifySha512(file.path, `${url}.sha512`, opts.log)
+  return { ...file, version: latest }
+}
+
+async function verifySha512(path: string, shaUrl: string, log?: (m: string) => void): Promise<void> {
+  const res = await fetch(shaUrl)
+  if (!res.ok) throw new Error(`Download failed: HTTP ${res.status} ${shaUrl}`)
+  const expected = await res.text()
+  const want = expected.trim().split(/\s+/)[0]?.toLowerCase()
+  const hash = createHash('sha512')
+  await pipeline(createReadStream(path), hash)
+  const got = hash.digest('hex')
+  if (got !== want)
+    throw new Error(
+      `SHA-512 mismatch for ${path} (expected ${want}, got ${got}). Delete the file and import again.`,
+    )
+  log?.('  SHA-512 verified.')
 }

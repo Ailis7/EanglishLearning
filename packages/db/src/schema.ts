@@ -6,6 +6,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -137,6 +138,19 @@ export const dictionaryForm = pgTable(
   ],
 )
 
+// DATABASE.md §2 dictionary_lexicon: real-word guard lexicons (BR-EVAL-07), single normalized words.
+export const dictionaryLexicon = pgTable(
+  'dictionary_lexicon',
+  {
+    lang: text('lang').notNull(),
+    wordNorm: text('word_norm').notNull(),
+  },
+  (t) => [
+    primaryKey({ name: 'dictionary_lexicon_pkey', columns: [t.lang, t.wordNorm] }),
+    check('dictionary_lexicon_lang_check', sql`${t.lang} IN ('en', 'ru')`),
+  ],
+)
+
 /** Tables rebuilt by the importer, in dependency order. */
 export const DICTIONARY_TABLES = [
   'dictionary_source',
@@ -144,4 +158,5 @@ export const DICTIONARY_TABLES = [
   'dictionary_sense',
   'dictionary_translation',
   'dictionary_form',
+  'dictionary_lexicon',
 ] as const

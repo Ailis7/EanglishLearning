@@ -1,0 +1,204 @@
+# Fixed query list for `pnpm bench:lookup` (IMPLEMENTATION_PLAN Phase 2b): 200 queries, one per line.
+# Mix: common words, inflected forms, spelling variants, phrases and phrasal verbs, misspellings, proper nouns,
+# possessives, and words that are not in the dictionary (trigram suggestions). Do not edit casually: results are
+# compared across runs.
+consider
+considered
+considering
+surroundings
+claim
+claims
+struggle
+struggling
+overwhelming
+overwhelmed
+colour
+color
+give up
+gave up
+giving up
+look forward to
+looking forward to
+take into account
+by the way
+recieve
+March
+the
+be
+have
+do
+say
+get
+make
+go
+know
+take
+see
+come
+think
+look
+want
+give
+use
+find
+tell
+ask
+work
+seem
+feel
+try
+leave
+call
+good
+new
+first
+last
+long
+great
+little
+own
+other
+old
+right
+big
+high
+different
+small
+large
+next
+early
+young
+important
+few
+public
+bad
+same
+able
+time
+fact
+went
+children
+women
+men
+better
+best
+worse
+taken
+written
+ran
+thought
+brought
+bought
+caught
+taught
+sought
+mice
+geese
+feet
+analyses
+criteria
+phenomena
+data
+running
+swimming
+beginning
+happier
+happiest
+studies
+studied
+tried
+carries
+went on
+carry out
+carried out
+put up with
+get rid of
+in spite of
+as well as
+on the other hand
+at least
+all of a sudden
+look into
+look after
+turn down
+turned down
+break down
+figure out
+come across
+bring about
+point out
+set up
+make up one's mind
+it's
+don't
+can't
+won't
+I'm
+they're
+John's
+teacher's
+students'
+New York
+London
+Shakespeare
+Monday
+English
+Russian
+theatre
+theater
+organise
+organize
+analyse
+analyze
+grey
+gray
+travelling
+traveling
+centre
+center
+neighbour
+neighbor
+definately
+seperate
+occured
+untill
+wich
+beleive
+goverment
+enviroment
+accomodate
+tommorow
+xylophonist
+serendipity
+ubiquitous
+ephemeral
+quintessential
+juxtaposition
+idiosyncrasy
+perfunctory
+sycophant
+obfuscate
+self-esteem
+well-known
+mother-in-law
+e-mail
+email
+co-operate
+cooperate
+qwertyuiop
+asdfghjkl
+zzzzzz
+blorptastic
+frobnicate
+x
+a
+I
+ok
+okay
+hmm
+by and large
+once in a blue moon
+under the weather
+piece of cake
+break the ice
+hit the nail on the head
