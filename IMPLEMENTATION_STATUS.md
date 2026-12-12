@@ -4,9 +4,9 @@ _Last updated: 2026-12-12_
 
 ## Current phase
 
-**Phase 2b — FreeDict merge, Kaikki Russian forms, lexicons, performance: done in the container (2026-12-12).**
-OPEN: the owner's run of `pnpm dict:import:all` + `pnpm bench:lookup` (acceptance: p95 < 150 ms on his machine) and his
-review of the changed golden file. Next: Phase 3 (personal vocabulary).
+**Phase 2b — FreeDict merge, Kaikki Russian forms, lexicons, performance: done (2026-12-12).** Owner's machine:
+`pnpm bench:lookup` OK (p95 below 150 ms, slowest query 15.2 ms); the changed golden file was approved by the owner.
+Next: Phase 3 (personal vocabulary).
 Phase 2a — Normalization, dictionary schema, Kaikki English import, lookup: done (2026-12-12).
 Phase 1 — Foundation, settings API, speech spike: done (2026-12-12).
 Phase 0 (discovery and documentation) was approved on 2026-12-11.
@@ -116,7 +116,8 @@ Verified in the development container (Node 26.15.0, PostgreSQL 18, 4 CPUs) with
 - [x] Tests: 19 new unit tests (TEI parsing with stress marks, parentheses, missing POS, entities; tar.xz reading; merge
       rules; Russian forms: cases, aspect pair, form-of, old orthography, lexicon flag) and 9 new integration tests
       (full pipeline on fixtures: sources, merge and dedup, new headwords, Russian links, lexicon filtering, no leftovers, broken FreeDict archive).
-- [ ] Owner's machine: import time, size and bench (**OPEN**).
+- [x] Owner's machine (2026-12-12): `pnpm dict:import:all` completed, `pnpm bench:lookup` OK (slowest query 15.2 ms).
+- [x] Golden file with `[FD]` marks and `color` approved by the owner (2026-12-12).
 
 ## Pending
 
