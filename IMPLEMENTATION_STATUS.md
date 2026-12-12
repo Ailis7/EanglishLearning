@@ -4,8 +4,7 @@ _Last updated: 2026-12-12_
 
 ## Current phase
 
-**Phase 1 — Foundation, settings API, speech spike: implemented; CI green on GitHub; speech spike results recorded.**
-Only open item: on-device recognition retest after installing the models.
+**Phase 1 — Foundation, settings API, speech spike: done (2026-12-12).** Next: Phase 2a.
 Phase 0 (discovery and documentation) was approved on 2026-12-11.
 
 ## Completed
@@ -59,8 +58,8 @@ Verified in the development container (Node 26.15.0, pnpm 12.29.0, PostgreSQL 18
 - [x] Speech spike page `/dev/speech` (on-device/cloud availability for en-US and ru-RU, recognition with up to 5
       alternatives, voices list, speak test, "Copy report").
 - [x] CI run on GitHub: green (owner, 2026-12-12).
-- [ ] Not yet verified: Playwright in Edge (`pnpm test:e2e:edge`, owner's machine).
-- [x] Speech spike results from the owner's Chrome and Edge (section below); on-device retest after model install OPEN.
+- [ ] Not verified: Playwright in Edge (`pnpm test:e2e:edge`). Low priority: the owner uses Chrome only.
+- [x] Speech spike results from the owner's Chrome and Edge (section below).
 
 ## Pending
 
@@ -92,7 +91,9 @@ Kaikki English import, lookup.
 Consequences (no rule changes needed so far):
 - Cloud mode works in both browsers and is the practical default. Audio goes to Google/Microsoft (already documented).
 - On-device mode must check `available()` first and offer `install()`; recognition with a model that is not installed
-  must have a timeout (Phase 6 speech adapter). **OPEN:** on-device result after installing the models (owner to retest).
+  must have a timeout (Phase 6 speech adapter). `install()` for ru-RU in Chrome did not finish after 15 minutes → on-device
+  is an optional, best-effort mode; cloud recognition is the default.
+- The owner uses **Chrome only**; Edge is best-effort (not a release blocker).
 - Alternatives and confidence are unreliable (Edge: one alternative, confidence 1) → evaluation uses the confirmed
   transcript only, as BR-EVAL already specifies; alternatives are just extra suggestions in Chrome.
 - Recognizers write numbers as digits, Edge merges spoken digits (`123.`), adds punctuation and capitals: covered by
@@ -120,6 +121,7 @@ Consequences (no rule changes needed so far):
 | 2026-12-11 | Integration tests reset tables with `TRUNCATE` between tests instead of a transaction per test (simpler with Fastify's pooled connections; revisit if tests slow down) | Minor (test infrastructure) |
 | 2026-12-11 | Server mode without `NODE_ENV`: `pnpm dev` (TypeScript source) = development, `pnpm start` (compiled) = production; no env vars in package scripts so they work in Windows shells | Minor (tooling) |
 | 2026-12-11 | E2E projects: `chrome` (installed Google Chrome) always, `edge` selected by `pnpm test:e2e:edge`; `PW_CHROMIUM_EXECUTABLE` switches to a pre-installed Chromium (containers) | Minor (tooling) |
+| 2026-12-12 | Chrome is the only supported browser; Edge best-effort. Cloud speech recognition is the default, on-device optional (owner) | Owner decision |
 | 2026-12-11 | `GET /api/health` returns 503 with `status: "error"` when the database is unreachable; new error code `PAYLOAD_TOO_LARGE` (413) | Minor (API detail, API_SPEC updated) |
 
 ## Phase 1 review (2026-12-11)
