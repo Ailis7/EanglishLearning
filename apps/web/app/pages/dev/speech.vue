@@ -18,10 +18,13 @@ const report = reactive<Record<string, unknown>>({
   onDevice: {} as Record<string, string>,
   cloud: {} as Record<string, string>,
   runs: [] as unknown[],
+  installs: [] as unknown[],
   voices: [] as unknown[],
 })
 const status = ref('')
 const busy = ref(false)
+let current: { rec: any; finish: (error: string | null) => void } | null = null
+const WATCHDOG_MS = 12_000
 
 async function checkOnDevice() {
   if (!Ctor?.available) {
@@ -40,10 +43,13 @@ async function checkOnDevice() {
 
 async function install(lang: Lang) {
   try {
+    status.value = `Installing on-device model for ${lang}… (may take a minute)`
     const ok = await Ctor.install({ langs: [lang], processLocally: true })
+    ;(report.installs as unknown[]).push({ lang, result: ok })
     status.value = `install(${lang}) → ${ok}`
     await checkOnDevice()
   } catch (e: any) {
+    ;(report.installs as unknown[]).push({ lang, result: `error: ${e?.name ?? e}` })
     status.value = `install(${lang}) failed: ${e?.name ?? e}`
   }
 }
@@ -73,15 +79,46 @@ function record(lang: Lang, processLocally: boolean) {
     }
   }
   rec.onerror = (ev: any) => {
-    run.error = ev.error
+    run.error = ev.error + (ev.message ? `: ${ev.message}` : '')
   }
-  rec.onend = () => {
+  // Some failures (e.g. on-device model not installed) never fire "end": a watchdog keeps the page usable.
+  let done = false
+  const finish = (error: string | null) => {
+    if (done) return
+    done = true
+    clearTimeout(watchdog)
+    if (error && !run.error) run.error = error
     run.ms = Math.round(performance.now() - t0)
     ;(report.runs as unknown[]).push(run)
     busy.value = false
+    current = null
     status.value = run.error ? `Error: ${run.error}` : `Got ${run.alternatives.length} alternative(s)`
   }
-  rec.start()
+  const watchdog = setTimeout(() => {
+    try {
+      rec.abort()
+    } catch {
+      /* ignore */
+    }
+    finish(`timeout: no result/end event within ${WATCHDOG_MS / 1000}s`)
+  }, WATCHDOG_MS)
+  rec.onend = () => finish(null)
+  current = { rec, finish }
+  try {
+    rec.start()
+  } catch (e: any) {
+    finish(`start() threw: ${e?.name ?? e}${e?.message ? `: ${e.message}` : ''}`)
+  }
+}
+
+function stop() {
+  if (!current) return
+  try {
+    current.rec.abort()
+  } catch {
+    /* ignore */
+  }
+  current.finish('stopped by user')
 }
 
 function loadVoices() {
@@ -126,6 +163,7 @@ onMounted(() => {
         </button>
         <button class="btn" @click="install(lang)">Install on-device {{ lang }}</button>
       </template>
+      <button class="btn" :disabled="!busy" @click="stop">Stop</button>
     </div>
     <div class="flex flex-wrap gap-2">
       <button class="btn" @click="speak('consider', 'en-US')">Speak “consider”</button>

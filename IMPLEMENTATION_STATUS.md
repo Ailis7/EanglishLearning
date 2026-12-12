@@ -1,10 +1,11 @@
 # Implementation status
 
-_Last updated: 2026-12-11_
+_Last updated: 2026-12-12_
 
 ## Current phase
 
-**Phase 1 — Foundation, settings API, speech spike: implemented, awaiting the owner's speech-spike results and review.**
+**Phase 1 — Foundation, settings API, speech spike: implemented; CI green on GitHub; speech spike results recorded.**
+Only open item: on-device recognition retest after installing the models.
 Phase 0 (discovery and documentation) was approved on 2026-12-11.
 
 ## Completed
@@ -57,8 +58,9 @@ Verified in the development container (Node 26.15.0, pnpm 12.29.0, PostgreSQL 18
 - [x] GitHub Actions CI (D10): format check, lint, typecheck, unit + coverage, integration with a Postgres service.
 - [x] Speech spike page `/dev/speech` (on-device/cloud availability for en-US and ru-RU, recognition with up to 5
       alternatives, voices list, speak test, "Copy report").
-- [ ] Not yet verified: Playwright in Edge (`pnpm test:e2e:edge`, owner's machine); CI run on GitHub (after push).
-- [ ] Speech spike results from the owner's Chrome and Edge (section below).
+- [x] CI run on GitHub: green (owner, 2026-12-12).
+- [ ] Not yet verified: Playwright in Edge (`pnpm test:e2e:edge`, owner's machine).
+- [x] Speech spike results from the owner's Chrome and Edge (section below); on-device retest after model install OPEN.
 
 ## Pending
 
@@ -74,11 +76,29 @@ Kaikki English import, lookup.
 - ts-fsrs 6.0 (Oct 2026) is a new major version; FSRS-7 is its default, we pin FSRS-6.
 - Reading the same PDF from generators with constant document ids may merge "current PDF" words (documented limitation).
 
-## To verify on the owner's machine (Phase 1 spike, results pending)
+## Speech spike results (owner's Windows machine, Chrome 159 and Edge 159, 2026-12-12)
 
-1. `SpeechRecognition.available({langs:['ru-RU'], processLocally:true})` and en-US in Chrome and Edge.
-2. English and Russian voices returned by `speechSynthesis.getVoices()`.
-3. Real number of recognition alternatives.
+| Check | Chrome 159 | Edge 159 |
+|---|---|---|
+| `SpeechRecognition` unprefixed, `available()` API | yes | yes |
+| Cloud recognition en-US / ru-RU | available / available, works | available / available, works |
+| On-device en-US / ru-RU | downloadable / downloadable | downloadable / **unavailable** |
+| On-device recording without installed model | hangs (no `end` event); page now has a watchdog | same |
+| Alternatives (maxAlternatives 5) | en: 1; ru: 3 (only the first has confidence > 0) | always 1, confidence always 1 |
+| Spoken "one two three" / «один два три» | `1 2 3` / `раз два три` | `123.` / `Раз 23.` |
+| Local voices | English only (Microsoft David, Mark, Zira) | same |
+| Russian voices | Google русский (online) | Microsoft Светлана / Дмитрий Online (Natural) |
+
+Consequences (no rule changes needed so far):
+- Cloud mode works in both browsers and is the practical default. Audio goes to Google/Microsoft (already documented).
+- On-device mode must check `available()` first and offer `install()`; recognition with a model that is not installed
+  must have a timeout (Phase 6 speech adapter). **OPEN:** on-device result after installing the models (owner to retest).
+- Alternatives and confidence are unreliable (Edge: one alternative, confidence 1) → evaluation uses the confirmed
+  transcript only, as BR-EVAL already specifies; alternatives are just extra suggestions in Chrome.
+- Recognizers write numbers as digits, Edge merges spoken digits (`123.`), adds punctuation and capitals: covered by
+  BR-NORM-03/04 for single numbers; merged digit strings are a known limitation (rare in vocabulary answers).
+- Russian speech synthesis is online-only on this machine; English has local voices. Installing the Russian speech pack
+  in Windows (Settings → Time & language → Speech) should add a local Russian voice (optional).
 
 ## Decisions log
 
