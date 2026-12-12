@@ -4,8 +4,8 @@ _Last updated: 2026-12-12_
 
 ## Current phase
 
-**Phase 3 — Personal vocabulary: implemented and verified in the container (2026-12-12); waiting for the owner's
-check on his machine.** Next: Phase 4 (PDF reader).
+**Phase 3 — Personal vocabulary: done (2026-12-12), verified in the container and CI.** The owner postponed his own
+manual check and asked to continue; issues found later are fixed then. Next: Phase 4 (PDF reader).
 Phase 2b — FreeDict merge, Kaikki Russian forms, lexicons, performance: done (2026-12-12). Owner's machine:
 `pnpm bench:lookup` OK (p95 below 150 ms, slowest query 15.2 ms); the changed golden file was approved by the owner.
 Next: Phase 3 (personal vocabulary).
