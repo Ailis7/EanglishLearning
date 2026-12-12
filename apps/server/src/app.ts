@@ -9,6 +9,7 @@ import { registerSecurity } from './plugins/security.js'
 import { registerStatic } from './plugins/static.js'
 import { dictionaryRoutes } from './routes/dictionary.js'
 import { healthRoutes } from './routes/health.js'
+import { readingRoutes } from './routes/reading.js'
 import { settingsRoutes } from './routes/settings.js'
 import { testRoutes } from './routes/test.js'
 import { wordRoutes } from './routes/words.js'
@@ -39,6 +40,7 @@ export async function buildApp(deps: AppDeps, opts: { logger?: boolean } = {}): 
   await app.register(settingsRoutes(deps))
   await app.register(dictionaryRoutes(deps))
   await app.register(wordRoutes(deps))
+  await app.register(readingRoutes(deps))
   if (deps.config.env === 'test') await app.register(testRoutes(deps))
   if (deps.config.staticDir !== null) await registerStatic(app, deps.config.staticDir)
 

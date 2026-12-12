@@ -13,12 +13,17 @@ import { LEARNING_LABELS, LIFECYCLE_LABELS } from '~/utils/format'
 
 /** Vocabulary list (UI_SPEC §3). */
 const api = useApi()
+const route = useRoute()
+const reader = useReader()
 const PAGE = 50
 
 const search = ref('')
 const lifecycle = ref<Lifecycle | ''>('')
 const learning = ref<LearningState | ''>('')
 const sort = ref<WordListSort>('created_desc')
+/** BR-OCC-04: words with an occurrence in the current PDF ("From current PDF" toggle). */
+const fromPdf = ref(route.query.pdf === 'current')
+const currentPdf = computed(() => reader.session.value)
 const items = ref<WordListResponse['items']>([])
 const total = ref(0)
 const loading = ref(false)
@@ -45,6 +50,7 @@ async function load(append = false) {
   if (search.value.trim()) params.set('search', search.value.trim())
   if (lifecycle.value) params.set('lifecycle', lifecycle.value)
   if (learning.value) params.set('learning', learning.value)
+  if (fromPdf.value && currentPdf.value) params.set('pdfFingerprint', currentPdf.value.pdfFingerprint)
   try {
     const res = await api.get<WordListResponse>(`/api/words?${params}`)
     if (mySeq !== seq) return
@@ -62,10 +68,20 @@ watch(search, () => {
   clearTimeout(searchTimer)
   searchTimer = setTimeout(() => load(), 200)
 })
-watch([lifecycle, learning, sort], () => load())
-onMounted(() => load())
+watch([lifecycle, learning, sort, fromPdf], () => load())
+onMounted(async () => {
+  // The current PDF is restored first, so the "From current PDF" filter applies to the first load.
+  await reader.restore()
+  await load()
+})
 
-const filtered = computed(() => search.value.trim() !== '' || lifecycle.value !== '' || learning.value !== '')
+const filtered = computed(
+  () =>
+    search.value.trim() !== '' ||
+    lifecycle.value !== '' ||
+    learning.value !== '' ||
+    (fromPdf.value && currentPdf.value !== null),
+)
 </script>
 
 <template>
@@ -115,6 +131,11 @@ const filtered = computed(() => search.value.trim() !== '' || lifecycle.value !=
       >
         <option v-for="s in SORTS" :key="s.value" :value="s.value">{{ s.label }}</option>
       </select>
+      <label v-if="currentPdf" class="flex items-center gap-1" :title="currentPdf.fileName">
+        <input v-model="fromPdf" type="checkbox" data-testid="from-current-pdf" />
+        From current PDF
+        <span class="max-w-40 truncate text-slate-500">({{ currentPdf.fileName }})</span>
+      </label>
     </div>
 
     <p v-if="error" class="text-red-600" role="alert">{{ error }}</p>

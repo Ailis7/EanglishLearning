@@ -13,3 +13,4 @@ test-results/
 !.env.example
 *.tsbuildinfo
 .output/
+e2e/.fixtures/

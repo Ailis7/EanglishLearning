@@ -155,6 +155,13 @@ export const addWordResponseSchema = z.object({
 })
 export type AddWordResponse = z.infer<typeof addWordResponseSchema>
 
+export const addOccurrenceResponseSchema = z.object({
+  word: wordDetailSchema,
+  /** false when the same (word, PDF, page, sentence) was already stored (BR-OCC-02). */
+  occurrenceAdded: z.boolean(),
+})
+export type AddOccurrenceResponse = z.infer<typeof addOccurrenceResponseSchema>
+
 export const patchWordBodySchema = z
   .strictObject({
     text: wordText.optional(),

@@ -26,6 +26,8 @@ export default defineNuxtConfig({
   },
   vite: {
     plugins: [tailwindcss()],
+    // ADR-0008: PDF.js is ESM with a separate worker file; pre-bundling would break the worker URL.
+    optimizeDeps: { exclude: ['pdfjs-dist'] },
   },
   // Dev only: forward /api to the Fastify server. In production Fastify serves the generated files itself.
   routeRules: {

@@ -307,14 +307,41 @@ export interface ReadingSessionRow {
   id: number
   pdfFingerprint: string
   fileName: string
+  pageCount: number
 }
+
+const READING_SESSION_COLUMNS = `id, pdf_fingerprint AS "pdfFingerprint", file_name AS "fileName", page_count AS "pageCount"`
 
 export async function findReadingSession(db: Queryable, id: number): Promise<ReadingSessionRow | null> {
   const res = await db.query<ReadingSessionRow>(
-    `SELECT id, pdf_fingerprint AS "pdfFingerprint", file_name AS "fileName" FROM reading_session WHERE id = $1`,
+    `SELECT ${READING_SESSION_COLUMNS} FROM reading_session WHERE id = $1`,
     [id],
   )
   return res.rows[0] ?? null
+}
+
+/** BR-OCC-03: a reading session stores metadata of an opened PDF, never the file. */
+export async function insertReadingSession(
+  db: Queryable,
+  s: { pdfFingerprint: string; fileName: string; pageCount: number; fileSize: number; now: Date },
+): Promise<ReadingSessionRow> {
+  const res = await db.query<ReadingSessionRow>(
+    `INSERT INTO reading_session (pdf_fingerprint, file_name, page_count, file_size, opened_at)
+     VALUES ($1, $2, $3, $4, $5) RETURNING ${READING_SESSION_COLUMNS}`,
+    [s.pdfFingerprint, s.fileName, s.pageCount, s.fileSize, s.now],
+  )
+  const row = res.rows[0]
+  if (!row) throw new Error('INSERT reading_session returned no row')
+  return row
+}
+
+/** BR-OCC-04: words with an occurrence in a PDF with this fingerprint. */
+export async function countWordsInDocument(db: Queryable, pdfFingerprint: string): Promise<number> {
+  const res = await db.query<{ n: string }>(
+    'SELECT count(DISTINCT user_word_id) AS n FROM word_occurrence WHERE pdf_fingerprint = $1',
+    [pdfFingerprint],
+  )
+  return Number(res.rows[0]?.n ?? 0)
 }
 
 /** BR-OCC-01/02: stored once per (word, fingerprint, page, sentence); returns false when it already existed. */

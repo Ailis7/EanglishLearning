@@ -1,4 +1,5 @@
 import type {
+  AddOccurrenceResponse,
   AddWordBody,
   AddWordResponse,
   LookupResponse,
@@ -221,6 +222,20 @@ export async function addWord(deps: VocabularyDeps, body: AddWordBody): Promise<
   return outcome.created
     ? { word, created: true }
     : { word, created: false, occurrenceAdded: outcome.occurrenceAdded }
+}
+
+/** POST /api/words/:id/occurrences (BR-OCC-01/02): attaches an occurrence to an existing word, idempotently. */
+export async function addWordOccurrence(
+  deps: VocabularyDeps,
+  id: number,
+  occurrence: OccurrenceInput,
+): Promise<AddOccurrenceResponse> {
+  const now = deps.now()
+  const occurrenceAdded = await withTransaction(deps.pool, async (tx) => {
+    if ((await findUserWord(tx, id, true)) === null) throw notFound()
+    return addOccurrence(tx, id, occurrence, now)
+  })
+  return { word: await getWordDetail(deps, id), occurrenceAdded }
 }
 
 function toCardFields(row: Omit<CardRow, 'id' | 'userWordId' | 'direction'>): CardFields {

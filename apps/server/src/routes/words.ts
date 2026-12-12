@@ -1,7 +1,9 @@
 import {
+  addOccurrenceResponseSchema,
   addTranslationBodySchema,
   addWordBodySchema,
   addWordResponseSchema,
+  occurrenceInputSchema,
   occurrenceListQuerySchema,
   occurrenceListSchema,
   patchTranslationBodySchema,
@@ -18,6 +20,7 @@ import type { AppDeps } from '../app.js'
 import {
   addTranslation,
   addWord,
+  addWordOccurrence,
   getOccurrences,
   getWordDetail,
   listWords,
@@ -92,6 +95,21 @@ export const wordRoutes =
         },
       },
       async (request) => getOccurrences(v, request.params.id, request.query.limit, request.query.offset),
+    )
+
+    app.post(
+      '/api/words/:id/occurrences',
+      {
+        schema: {
+          params: wordIdParamsSchema,
+          body: occurrenceInputSchema,
+          response: { 200: addOccurrenceResponseSchema, 201: addOccurrenceResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const result = await addWordOccurrence(v, request.params.id, request.body)
+        return reply.code(result.occurrenceAdded ? 201 : 200).send(result)
+      },
     )
 
     app.post(
