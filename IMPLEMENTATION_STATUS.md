@@ -84,7 +84,7 @@ Verified in the development container (Node 26.15.0, PostgreSQL 18) with fixture
 - [x] Golden output `pnpm verify:dictionary` (`apps/server/golden/dictionary-lookup.txt`) for consider, surroundings,
       claim (noun + verb), struggle, overwhelming (adj + form of overwhelm), considered (adj + lemma), claims,
       colour → color, give up, gave up → give up, look forward to, take into account, by the way, recieve → receive,
-      March. Reviewed by the developer; **owner review of the file pending**.
+      March. Approved by the owner on 2026-12-12 (remaining oddities such as насыщенность for "hue" come from Wiktionary).
 - [x] Full import measured (Kaikki English of 2026-10-30, 0.53 GB gzip / 1,499,161 lines): **83–98 s** (6 runs),
       834,176 entries, 1,122,979 senses, 140,447 Russian translations, 632,752 form links, **740 MB** in PostgreSQL
       (below the ~2 GB threshold, so no filter fallback is needed). Lookup on the full data (20 sample queries ×3,
@@ -105,6 +105,9 @@ Phases 2b–8 as in `IMPLEMENTATION_PLAN.md`.
   `well`/`we'll`, `teh` → also `sarcastic`, `lay` → `lig`); some translation labels match the wrong definition
   (`color`: coat-of-arms sense gets колорит). Harmless for lookup (extra groups after the right one); a data-quality
   pass can follow in Phase 2b.
+- **Phase 2b task (owner review 2026-12-12):** a translation whose label matches no definition stays on the sense
+  Wiktextract chose, which can be wrong (`color`: колорит, label "interest, especially in a selective area", lands on
+  the coat-of-arms sense). Show such translations as a translation-only sense with their label instead.
 - Kaikki attaches Russian translations to short sense labels, not to senses; the importer matches labels to
   definitions by shared words. Unmatched labels become translation-only senses (shown with the label as a hint).
 - ts-fsrs 6.0 (Oct 2026) is a new major version; FSRS-7 is its default, we pin FSRS-6.
